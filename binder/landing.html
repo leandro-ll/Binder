@@ -1,0 +1,48 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Binder - Find your perfect partner</title>
+<meta name="description" content="Binder helps Binus University students find teammates for hackathons and competitions.">
+<link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
+<script>try{var p=localStorage.getItem('bm-theme')||'system';document.documentElement.dataset.theme=p==='system'?(matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light'):p}catch(e){document.documentElement.dataset.theme='light'}</script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bubblegum+Sans&family=Chango&family=Rubik+Iso&family=Rubik:wght@400;500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="css/tokens.css">
+<link rel="stylesheet" href="css/base.css">
+<link rel="stylesheet" href="css/components.css">
+<link rel="stylesheet" href="css/motion.css">
+</head>
+<body>
+<main class="app-frame landing">
+  <header class="landing__bar">
+    <span class="landing__brand">Binder</span>
+    <button id="theme-toggle" class="btn btn--icon" type="button" aria-label="Switch theme"></button>
+  </header>
+
+  <div class="landing__cards" aria-hidden="true">
+    <div class="landing__card landing__card--left"><img src="assets/seed-avatars/avatar-01.svg" alt="" width="600" height="800"></div>
+    <div class="landing__card landing__card--right"><img src="assets/seed-avatars/avatar-02.svg" alt="" width="600" height="800"></div>
+    <span class="landing__badge landing__badge--mail"><svg class="icon" aria-hidden="true"><use href="assets/icons.svg#mail"/></svg></span>
+    <span class="landing__badge landing__badge--heart"><svg class="icon" aria-hidden="true"><use href="assets/icons.svg#heart"/></svg></span>
+  </div>
+
+  <section class="landing__copy">
+    <h1 class="display landing__headline">
+      <span class="landing__line">Find Your</span>
+      <span class="landing__line text-gradient">Perfect Partner</span>
+    </h1>
+    <p class="text-muted">Meet Binusians, team up, win competitions.</p>
+    <a class="landing__cta" href="register.html">
+      <span class="landing__cta-heart"><svg class="icon" aria-hidden="true"><use href="assets/icons.svg#heart"/></svg></span>
+      <span>Get Started</span>
+      <span class="landing__cta-arrow" aria-hidden="true">&raquo;</span>
+    </a>
+    <p class="text-small">Already have an account? <a href="login.html">Log in</a></p>
+  </section>
+</main>
+<script type="module" src="js/pages/landing.js"></script>
+</body>
+</html>

@@ -1,0 +1,42 @@
+/* Base transitions and reduced-motion overrides. Keyframe animations come later. */
+body, .app-frame, .tabbar, .btn, .chip, .field input, .field textarea, .field select,
+.sheet, .toast, .round-btn--pass, .round-btn--info, .round-btn--like {
+  transition: background-color var(--dur-base) ease, color var(--dur-base) ease,
+    border-color var(--dur-base) ease;
+}
+.btn, .round-btn--pass, .round-btn--info, .round-btn--like {
+  transition-property: background-color, color, border-color, transform;
+  transition-duration: var(--dur-fast);
+  transition-timing-function: var(--ease-out);
+}
+.btn:active, .round-btn--pass:active, .round-btn--info:active, .round-btn--like:active {
+  transform: scale(.92);
+}
+/* Sheets, overlay and card fly-outs are driven by the Web Animations API in js/motion.js. */
+
+/* Theme cross-fade: motion.js adds .theme-anim to <html> for 200ms around a theme switch. */
+.theme-anim, .theme-anim *, .theme-anim *::before, .theme-anim *::after {
+  transition: background-color var(--dur-base) ease, color var(--dur-base) ease,
+    border-color var(--dur-base) ease !important;
+}
+
+/* LIKE / NOPE stamps on the dragged card (opacity set from JS while dragging). */
+.swipe-card__stamp {
+  position: absolute; top: 28px; z-index: 2; opacity: 0; pointer-events: none;
+  padding: 4px 14px; border-radius: var(--radius-sm); border: 3px solid var(--ink);
+  font-family: var(--font-display); font-size: 28px; line-height: 1.2; color: var(--ink);
+}
+.swipe-card__stamp--like { left: 22px; transform: rotate(-12deg); background: var(--brand-sky); }
+.swipe-card__stamp--nope { right: 22px; transform: rotate(12deg); background: var(--brand-cream); }
+.deck .swipe-card { user-select: none; -webkit-user-select: none; }
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    transition-duration: .01ms !important;
+    animation-duration: .01ms !important;
+    animation-iteration-count: 1 !important;
+    scroll-behavior: auto !important;
+  }
+  .btn:active, .round-btn--pass:active, .round-btn--info:active, .round-btn--like:active { transform: none; }
+  .theme-anim, .theme-anim * { transition: none !important; }
+}

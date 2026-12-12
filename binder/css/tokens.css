@@ -1,0 +1,71 @@
+/* Design tokens: docs/design.md section 6 */
+:root {
+  --brand-indigo: #4335A7;
+  --brand-sky:    #80C4E9;
+  --brand-cream:  #FFF6E9;
+  --brand-orange: #FF7F3E;
+  --ink:          #1E1848;
+
+  --font-display: 'Chango', 'Rubik', system-ui, sans-serif;
+  --font-accent:  'Rubik Iso', 'Rubik', system-ui, sans-serif;
+  --font-body:    'Bubblegum Sans', 'Rubik', system-ui, sans-serif;
+
+  --space-1: 4px;  --space-2: 8px;  --space-3: 12px; --space-4: 16px;
+  --space-5: 24px; --space-6: 32px; --space-7: 48px;
+  --radius-sm: 12px;
+  --radius-md: 20px;
+  --radius-lg: 28px;
+  --radius-full: 999px;
+  --shadow-card: 0 20px 50px -20px rgba(0,0,0,.8);
+  --dur-fast: 150ms; --dur-base: 220ms; --dur-slow: 300ms;
+  --ease-out: cubic-bezier(.2,.8,.2,1);
+  --frame-width: 420px;
+}
+
+:root, [data-theme="light"] {
+  --color-backdrop:     #F4E9D8;
+  --color-background:   #FFF6E9;
+  --color-surface:      #FFFFFF;
+  --color-surface-2:    #F6ECDD;
+  --color-border:       #E8DCCB;
+  --color-foreground:   #1E1848;
+  --color-muted:        #5E5885;
+  --color-heading:      #4335A7;
+  --color-accent-text:  #4335A7;
+  --color-danger:       #C92F35;
+  --color-focus:        #4335A7;
+  --on-gradient:        #FFFFFF;
+  --gradient-brand:     linear-gradient(120deg, #4335A7 0%, #C2410C 100%);
+  --glow:               0 12px 36px -10px rgba(255,127,62,.55);
+  --card-shade:         linear-gradient(180deg, transparent 28%, rgba(30,24,72,.86) 68%, rgba(30,24,72,.94) 100%);
+}
+
+[data-theme="dark"] {
+  --color-backdrop:     #0E0A22;
+  --color-background:   #16112F;
+  --color-surface:      #231B4D;
+  --color-surface-2:    #2E2566;
+  --color-border:       #3A3070;
+  --color-foreground:   #FFF6E9;
+  --color-muted:        #B8B0DC;
+  --color-heading:      #FFF6E9;
+  --color-accent-text:  #FF7F3E;
+  --color-danger:       #FF8A8E;
+  --color-focus:        #FF7F3E;
+  --on-gradient:        #1E1848;
+  --gradient-brand:     linear-gradient(120deg, #9D90FF 0%, #FF7F3E 100%);
+  --glow:               0 12px 40px -8px rgba(255,127,62,.6);
+  --card-shade:         linear-gradient(180deg, transparent 28%, rgba(14,10,34,.88) 68%, rgba(14,10,34,.95) 100%);
+}
+
+/* Component roles (same in both themes). Re-declared on [data-theme] so
+   var(--color-*) references resolve against the nearest themed ancestor. */
+:root, [data-theme] {
+  --cta-bg:        var(--brand-orange);  --cta-text:   var(--ink);
+  --bubble-own-bg: var(--brand-indigo);  --bubble-own-text: #FFFFFF;
+  --chip-bg:       var(--brand-sky);     --chip-text:  var(--ink);
+  --btn-like-bg:   var(--brand-orange);  --btn-like-icon: var(--ink);
+  --btn-info-bg:   var(--brand-sky);     --btn-info-icon: var(--ink);
+  --btn-pass-bg:   var(--color-surface); --btn-pass-icon: var(--color-heading);
+  --color-success: #15803D;
+}

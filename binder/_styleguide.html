@@ -1,0 +1,125 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Binder styleguide (dev only)</title>
+<script>try{var p=localStorage.getItem('bm-theme')||'system';document.documentElement.dataset.theme=p==='system'?(matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light'):p}catch(e){document.documentElement.dataset.theme='light'}</script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bubblegum+Sans&family=Chango&family=Rubik+Iso&family=Rubik:wght@400;500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="css/tokens.css">
+<link rel="stylesheet" href="css/base.css">
+<link rel="stylesheet" href="css/components.css">
+<link rel="stylesheet" href="css/motion.css">
+<style>
+  .sg-row { display: flex; flex-wrap: wrap; gap: 24px; justify-content: center; padding: 24px; }
+  .sg-pane { width: 420px; max-width: 100%; padding: 24px 16px; background: var(--color-background); color: var(--color-foreground); border-radius: var(--radius-lg); display: flex; flex-direction: column; gap: 20px; }
+  .sg-pane .row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+  .sg-pane .chat { display: flex; flex-direction: column; gap: 8px; }
+  .sg-pane .swipe-card { margin: 0; }
+  .sg-pane .toast, .sg-pane .match-overlay { position: static; transform: none; }
+  .sg-pane .match-overlay { padding: 24px; border-radius: var(--radius-lg); }
+  .sg-pane .sheet { position: static; transform: none; max-width: none; border: 1px solid var(--color-border); border-radius: var(--radius-md); }
+</style>
+</head>
+<body>
+<div id="sg-root" class="sg-row">
+  <div class="sg-pane" data-theme="light"></div>
+  <div class="sg-pane" data-theme="dark"></div>
+</div>
+
+<template id="sg-template">
+  <h1>Binder <span class="text-gradient display">Perfect Partner</span></h1>
+  <p>Body text in Bubblegum Sans. <a href="#">A link</a> and <span class="text-muted">muted text</span>.</p>
+  <h2>SECTION LABEL</h2>
+
+  <div class="row">
+    <button class="btn btn--primary" type="button">Get Started</button>
+    <button class="btn btn--secondary" type="button">Keep swiping</button>
+    <button class="btn btn--icon" type="button" aria-label="Filters"><svg class="icon"><use href="assets/icons.svg#sliders-horizontal"/></svg></button>
+    <button class="btn btn--primary" type="button" disabled>Disabled</button>
+  </div>
+
+  <div class="row">
+    <button class="round-btn--pass" type="button" aria-label="Pass"><svg class="icon"><use href="assets/icons.svg#x"/></svg></button>
+    <button class="round-btn--info" type="button" aria-label="View profile"><svg class="icon"><use href="assets/icons.svg#info"/></svg></button>
+    <button class="round-btn--like" type="button" aria-label="Like"><svg class="icon"><use href="assets/icons.svg#heart"/></svg></button>
+  </div>
+
+  <div class="row">
+    <span class="chip">UI/UX</span>
+    <button class="chip chip--selected" type="button"><svg class="icon"><use href="assets/icons.svg#check"/></svg>Frontend</button>
+    <button class="chip" type="button">Backend</button>
+    <span class="badge--win">To win</span>
+    <span class="badge--exp">For experience</span>
+    <span class="badge--avail">High availability</span>
+    <span class="badge--skill">Pitching</span>
+  </div>
+
+  <div class="swipe-card" style="background:linear-gradient(170deg,#5B4BC4,#2A1F73 75%)">
+    <span class="card-pill"><svg class="icon"><use href="assets/icons.svg#trophy"/></svg>Shared: Hackathon BINUS 2027</span>
+    <div class="swipe-card__info">
+      <h3 class="swipe-card__name"><span>Nadia Putri</span><em>B27</em></h3>
+      <p class="swipe-card__meta">Computer Science · Kemanggisan</p>
+      <div class="swipe-card__badges"><span class="badge--win">To win</span><span class="badge--avail">High availability</span><span class="badge--skill">UI/UX</span></div>
+    </div>
+  </div>
+
+  <div class="field">
+    <label for="sg-a">Email</label>
+    <input id="sg-a" type="email" placeholder="you@binus.ac.id">
+    <p class="field__help">Use your campus email.</p>
+  </div>
+  <div class="field">
+    <label for="sg-b">Password</label>
+    <input id="sg-b" type="password" aria-invalid="true" value="short">
+    <p class="field__error"><svg class="icon"><use href="assets/icons.svg#x"/></svg>Password is too short.</p>
+  </div>
+
+  <div class="chat">
+    <div class="bubble--theirs">Hi! Want to team up?</div>
+    <div class="bubble--own">Yes, let's do it.</div>
+  </div>
+
+  <div class="toast" role="status"><svg class="icon"><use href="assets/icons.svg#info"/></svg><span>Saved your profile.</span></div>
+
+  <div class="skeleton skeleton--row"></div>
+
+  <div class="empty-state">
+    <div class="empty-state__icon"><svg class="icon"><use href="assets/icons.svg#heart"/></svg></div>
+    <h3 class="empty-state__title">No matches yet</h3>
+    <p class="text-muted">Keep swiping to find a partner.</p>
+    <button class="btn btn--primary" type="button">Discover</button>
+  </div>
+
+  <nav class="tabbar" aria-label="Sample tab bar">
+    <a class="tab is-active" href="#"><svg class="icon"><use href="assets/icons.svg#flame"/></svg>Discover</a>
+    <a class="tab" href="#"><svg class="icon"><use href="assets/icons.svg#heart"/></svg>Matches</a>
+    <a class="tab" href="#"><svg class="icon"><use href="assets/icons.svg#message-circle"/></svg>Chats</a>
+    <a class="tab" href="#"><svg class="icon"><use href="assets/icons.svg#user"/></svg>Profile</a>
+  </nav>
+
+  <div class="sheet"><p>Bottom sheet content</p></div>
+
+  <div class="match-overlay">
+    <div class="match-overlay__photos">
+      <img class="avatar" src="assets/seed-avatars/avatar-01.svg" alt="" width="140" height="190" style="width:140px;height:190px">
+      <img class="avatar" src="assets/seed-avatars/avatar-02.svg" alt="" width="140" height="190" style="width:140px;height:190px">
+      <div class="match-overlay__heart"><svg class="icon"><use href="assets/icons.svg#heart"/></svg></div>
+    </div>
+    <h2 class="match-overlay__title text-gradient">It's a match!</h2>
+    <p class="match-overlay__line">You and <span class="match-overlay__em">Nadia</span> both want to team up for <span class="match-overlay__em">GEMASTIK</span></p>
+    <div class="match-overlay__actions">
+      <button class="btn btn--primary" type="button"><svg class="icon"><use href="assets/icons.svg#send"/></svg><span>Send a message</span></button>
+      <button class="btn btn--secondary" type="button">Keep swiping</button>
+    </div>
+  </div>
+</template>
+
+<script>
+  const tpl = document.getElementById('sg-template');
+  document.querySelectorAll('.sg-pane').forEach(p => p.appendChild(tpl.content.cloneNode(true)));
+</script>
+</body>
+</html>

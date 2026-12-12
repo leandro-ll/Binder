@@ -1,0 +1,16 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 600 800" width="600" height="800" role="img" aria-label="Illustrated student avatar 6">
+  <rect width="600" height="800" fill="#80C4E9"/>
+  <circle cx="480" cy="140" r="70" fill="#FFF6E9" opacity="0.35"/>
+  
+  <path d="M110 800 Q120 560 300 540 Q480 560 490 800Z" fill="#FFF6E9"/>
+  <path d="M255 540 Q300 600 345 540Z" fill="#E8B48A"/>
+  <rect x="268" y="470" width="64" height="90" rx="26" fill="#E8B48A"/>
+  <ellipse cx="300" cy="360" rx="92" ry="108" fill="#E8B48A"/>
+  <circle cx="300" cy="170" r="60" fill="#3B2A20"/><path d="M212 320 Q215 200 300 200 Q385 200 388 320 Q350 245 300 245 Q250 245 212 320Z" fill="#3B2A20"/>
+  <circle cx="262" cy="355" r="9" fill="#1E1848"/>
+  <circle cx="338" cy="355" r="9" fill="#1E1848"/>
+  
+  <path d="M272 408 Q300 422 328 408" fill="none" stroke="#1E1848" stroke-width="7" stroke-linecap="round"/>
+  <circle cx="240" cy="395" r="12" fill="#FF7F3E" opacity="0.3"/>
+  <circle cx="360" cy="395" r="12" fill="#FF7F3E" opacity="0.3"/>
+</svg>

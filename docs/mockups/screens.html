@@ -1,0 +1,270 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Binder: screen mockups (light + dark)</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bubblegum+Sans&family=Chango&family=Rubik+Iso&family=Rubik:wght@400;500&display=swap" rel="stylesheet">
+<style>
+/* ---------- tokens (mirror docs/design.md §6.1) ---------- */
+:root{
+  --brand-indigo:#4335A7;--brand-sky:#80C4E9;--brand-cream:#FFF6E9;--brand-orange:#FF7F3E;--ink:#1E1848;
+  --font-display:'Chango','Rubik',sans-serif;--font-accent:'Rubik Iso','Rubik',sans-serif;--font-body:'Bubblegum Sans','Rubik',sans-serif;
+  --radius-lg:28px;--radius-md:20px;--radius-full:999px;
+}
+.theme-light{
+  --color-backdrop:#F4E9D8;--color-background:#FFF6E9;--color-surface:#FFFFFF;--color-surface-2:#F6ECDD;--color-border:#E8DCCB;
+  --color-foreground:#1E1848;--color-muted:#5E5885;--color-heading:#4335A7;--color-accent-text:#4335A7;
+  --gradient-brand:linear-gradient(120deg,#4335A7 0%,#C2410C 100%);
+  --glow:0 12px 36px -10px rgba(255,127,62,.55);
+  --card-shade:linear-gradient(180deg,transparent 45%,rgba(30,24,72,.88) 100%);
+  --frame:#E3D5C0;--bg-glow:rgba(255,127,62,.18);--bg-glow-2:rgba(67,53,167,.12);
+}
+.theme-dark{
+  --color-backdrop:#0E0A22;--color-background:#16112F;--color-surface:#231B4D;--color-surface-2:#2E2566;--color-border:#3A3070;
+  --color-foreground:#FFF6E9;--color-muted:#B8B0DC;--color-heading:#FFF6E9;--color-accent-text:#FF7F3E;
+  --gradient-brand:linear-gradient(120deg,#9D90FF 0%,#FF7F3E 100%);
+  --glow:0 12px 40px -8px rgba(255,127,62,.6);
+  --card-shade:linear-gradient(180deg,transparent 45%,rgba(14,10,34,.92) 100%);
+  --frame:#2A2350;--bg-glow:rgba(255,127,62,.22);--bg-glow-2:rgba(157,144,255,.18);
+}
+/* ---------- page ---------- */
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:var(--font-body);background:#0E0A22}
+.row{display:flex;gap:56px;justify-content:center;align-items:center;padding:80px 40px 60px;position:relative;
+  background:var(--color-backdrop);color:var(--color-foreground);
+  background-image:linear-gradient(color-mix(in srgb,var(--color-foreground) 6%,transparent) 1px,transparent 1px),
+  linear-gradient(90deg,color-mix(in srgb,var(--color-foreground) 6%,transparent) 1px,transparent 1px);
+  background-size:48px 48px}
+.rowtitle{position:absolute;top:22px;left:40px;font-family:var(--font-accent);font-size:20px;color:var(--color-heading)}
+.wrap{position:relative}
+.label{position:absolute;top:-34px;left:0;right:0;text-align:center;font-family:var(--font-accent);font-size:17px;color:var(--color-heading)}
+.phone{width:390px;height:820px;border-radius:54px;background:var(--color-background);border:10px solid var(--frame);
+  box-shadow:0 40px 80px -30px rgba(14,10,34,.6);position:relative;overflow:hidden;display:flex;flex-direction:column;color:var(--color-foreground)}
+.status{height:48px;display:flex;justify-content:space-between;align-items:center;padding:14px 30px 0;font-family:system-ui,sans-serif;font-weight:600;font-size:15px;position:relative;z-index:2}
+.notch{position:absolute;top:10px;left:50%;transform:translateX(-50%);width:110px;height:30px;background:#000;border-radius:20px;z-index:3}
+svg.i{width:24px;height:24px;stroke:currentColor;fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.grad{-webkit-background-clip:text;background-clip:text;color:transparent;background-image:var(--gradient-brand)}
+/* illustrated avatars (placeholders) */
+.art{position:relative;overflow:hidden}
+.art .bg{position:absolute;inset:0}
+.art .head{position:absolute;border-radius:50%;left:50%;transform:translateX(-50%)}
+.art .hair{position:absolute;left:50%;transform:translateX(-50%)}
+.art .body{position:absolute;left:50%;transform:translateX(-50%);border-radius:50% 50% 0 0}
+.shade{position:absolute;inset:0;background:var(--card-shade)}
+/* ---------- landing ---------- */
+.landing{flex:1;display:flex;flex-direction:column;align-items:center;padding:4px 28px 34px;
+  background:radial-gradient(ellipse at 50% 30%,var(--bg-glow-2),transparent 60%),radial-gradient(ellipse at 50% 105%,var(--bg-glow),transparent 55%)}
+.lhead{width:100%;display:flex;align-items:center;justify-content:center;position:relative;margin-top:6px}
+.brand{font-family:var(--font-display);font-size:20px;color:var(--color-heading)}
+.brand span{color:var(--brand-orange)}
+.toggle{position:absolute;right:0;width:40px;height:40px;border-radius:50%;background:var(--color-surface);border:1px solid var(--color-border);display:grid;place-items:center;color:var(--color-heading)}
+.toggle svg{width:20px;height:20px}
+.stack{position:relative;width:300px;height:320px;margin-top:20px}
+.mini{position:absolute;width:170px;height:240px;border-radius:24px;box-shadow:0 20px 40px -14px rgba(14,10,34,.55);color:#FFF6E9}
+.mini .cap{position:absolute;left:14px;bottom:14px;right:14px}
+.mini .cap b{font-family:var(--font-display);font-weight:400;font-size:15px;display:block}
+.mini .cap small{font-size:15px}
+.m1{left:6px;top:40px;transform:rotate(-10deg)}
+.m2{right:6px;top:10px;transform:rotate(8deg)}
+.float{position:absolute;width:52px;height:52px;border-radius:50%;display:grid;place-items:center;box-shadow:0 10px 24px -8px rgba(14,10,34,.5);color:var(--ink)}
+.f1{left:-6px;top:140px;background:var(--brand-sky)}
+.f2{left:2px;top:-4px;background:var(--color-surface);color:var(--color-heading);border:1px solid var(--color-border)}
+.f3{right:6px;bottom:16px;background:var(--brand-orange);box-shadow:var(--glow)}
+h1.hero{font-family:var(--font-display);font-weight:400;font-size:33px;line-height:1.15;text-align:center;margin-top:16px;color:var(--color-heading)}
+.sub{color:var(--color-muted);text-align:center;font-size:19px;line-height:1.45;margin-top:12px}
+.cta{margin-top:auto;width:100%;height:64px;border-radius:var(--radius-full);background:var(--color-surface);border:1px solid var(--color-border);
+  display:flex;align-items:center;padding:6px;gap:12px}
+.cta .dot{width:52px;height:52px;border-radius:50%;background:var(--brand-orange);color:var(--ink);display:grid;place-items:center;box-shadow:var(--glow)}
+.cta span{flex:1;text-align:center;font-size:20px;margin-right:-20px}
+.cta .chev{color:var(--color-muted);margin-right:14px;font-size:22px}
+.login{margin-top:16px;color:var(--color-muted);font-size:16px}.login a{color:var(--color-accent-text);text-decoration:underline;text-underline-offset:3px}
+/* ---------- discover ---------- */
+.top{display:flex;align-items:center;gap:12px;padding:10px 22px 14px}
+.me{width:44px;height:44px;border-radius:50%}
+.top .t b{display:block;font-weight:400;font-size:19px;color:var(--color-heading)}
+.top .t small{font-size:16px;color:var(--color-accent-text)}
+.iconbtn{margin-left:auto;width:46px;height:46px;border-radius:50%;border:1px solid var(--color-border);display:grid;place-items:center;background:var(--color-surface);color:var(--color-heading)}
+.card{margin:0 18px;height:510px;border-radius:var(--radius-lg);box-shadow:0 24px 50px -24px rgba(14,10,34,.7);color:#FFF6E9}
+.pill{position:absolute;top:16px;left:16px;background:rgba(67,53,167,.78);backdrop-filter:blur(8px);border:1px solid rgba(255,246,233,.2);
+  padding:7px 12px;border-radius:999px;font-size:15px;display:flex;gap:6px;align-items:center;color:#FFF6E9}
+.pill svg{width:15px;height:15px;color:var(--brand-orange)}
+.info{position:absolute;left:20px;right:20px;bottom:20px}
+.info h2{font-family:var(--font-display);font-weight:400;font-size:24px;display:flex;align-items:baseline;gap:10px}
+.info h2 em{font-style:normal;font-family:var(--font-body);font-size:19px;color:var(--brand-orange)}
+.info .meta{font-size:17px;margin-top:6px}
+.badges{display:flex;gap:8px;margin-top:12px;flex-wrap:wrap}
+.badge{padding:6px 12px;border-radius:999px;font-size:15px;background:rgba(255,246,233,.14);border:1px solid rgba(255,246,233,.22);color:#FFF6E9}
+.badge.win{background:var(--brand-orange);border-color:transparent;color:var(--ink)}
+.badge.sky{background:var(--brand-sky);border-color:transparent;color:var(--ink)}
+.actions{display:flex;justify-content:center;align-items:center;gap:26px;margin:18px 0 10px}
+.rb{border-radius:50%;display:grid;place-items:center}
+.rb.pass{width:64px;height:64px;background:var(--color-surface);border:2px solid var(--color-heading);color:var(--color-heading);box-shadow:0 10px 24px -12px rgba(14,10,34,.5)}
+.rb.inf{width:52px;height:52px;background:var(--brand-sky);color:var(--ink)}
+.rb.like{width:64px;height:64px;background:var(--brand-orange);color:var(--ink);box-shadow:var(--glow)}
+.rb svg{width:28px;height:28px}
+.tabs{margin-top:auto;height:78px;background:var(--color-surface);display:flex;justify-content:space-around;align-items:flex-start;padding-top:12px;border-top:1px solid var(--color-border)}
+.tab{display:flex;flex-direction:column;align-items:center;gap:4px;color:var(--color-muted);font-size:14px}
+.tab.on{color:var(--color-accent-text)}
+.tab.on::after{content:"";width:6px;height:6px;border-radius:50%;background:var(--gradient-brand)}
+/* ---------- match ---------- */
+.matchbg{position:absolute;inset:0;filter:blur(12px);transform:scale(1.1);opacity:.55}
+.matchveil{position:absolute;inset:0;background:color-mix(in srgb,var(--color-background) 82%,transparent)}
+.matchlayer{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;padding:110px 28px 40px;
+  background:radial-gradient(ellipse at 50% 30%,var(--bg-glow-2),transparent 60%),radial-gradient(ellipse at 50% 110%,var(--bg-glow),transparent 50%)}
+.duo{position:relative;width:280px;height:200px}
+.duo .p{position:absolute;width:150px;height:190px;border-radius:26px;border:4px solid var(--color-background);box-shadow:0 20px 40px -14px rgba(14,10,34,.7)}
+.duo .a{left:4px;transform:rotate(-8deg)}.duo .b{right:4px;transform:rotate(8deg)}
+.heart{position:absolute;left:50%;top:58%;transform:translate(-50%,-50%);width:58px;height:58px;border-radius:50%;
+  background:var(--gradient-brand);display:grid;place-items:center;box-shadow:var(--glow);border:4px solid var(--color-background);color:#fff}
+.itsa{font-family:var(--font-display);font-weight:400;font-size:38px;margin-top:40px;text-align:center;line-height:1.15}
+.mline{color:var(--color-muted);text-align:center;font-size:18px;line-height:1.45;margin-top:12px}
+.mline b{color:var(--color-heading);font-weight:400}
+.sectionlabel{font-family:var(--font-accent);font-size:16px;margin-top:22px;letter-spacing:.06em;color:var(--color-heading)}
+.chipsrow{display:flex;gap:8px;margin-top:12px;flex-wrap:wrap;justify-content:center}
+.chip{padding:7px 14px;border-radius:999px;background:var(--brand-sky);color:var(--ink);font-size:15px}
+.btn{width:100%;height:56px;border-radius:999px;display:flex;align-items:center;justify-content:center;gap:10px;font-size:20px}
+.btn.primary{background:var(--brand-orange);color:var(--ink);box-shadow:var(--glow);margin-top:auto}
+.btn.secondary{background:var(--color-surface);border:1px solid var(--color-border);color:var(--color-foreground);margin-top:12px}
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute">
+  <defs>
+    <symbol id="i-heart" viewBox="0 0 24 24"><path d="M19 14c1.49-1.46 3-3.21 3-5.5A5.5 5.5 0 0 0 16.5 3c-1.76 0-3 .5-4.5 2-1.5-1.5-2.74-2-4.5-2A5.5 5.5 0 0 0 2 8.5c0 2.3 1.5 4.050 3 5.5l7 7Z"/></symbol>
+    <symbol id="i-x" viewBox="0 0 24 24"><path d="M18 6 6 18M6 6l12 12"/></symbol>
+    <symbol id="i-info" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="M12 16v-4M12 8h.01"/></symbol>
+    <symbol id="i-msg" viewBox="0 0 24 24"><path d="M7.9 20A9 9 0 1 0 4 16.1L2 22Z"/></symbol>
+    <symbol id="i-flame" viewBox="0 0 24 24"><path d="M8.5 14.5A2.5 2.5 0 0 0 11 12c0-1.38-.5-2-1-3-1.07-2.14-.22-4.05 2-6 .5 2.5 2 4.9 4 6.5 2 1.6 3 3.5 3 5.5a7 7 0 1 1-14 0c0-1.15.43-2.29 1-3a2.5 2.5 0 0 0 2.5 2.5z"/></symbol>
+    <symbol id="i-user" viewBox="0 0 24 24"><path d="M19 21v-2a4 4 0 0 0-4-4H9a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></symbol>
+    <symbol id="i-sliders" viewBox="0 0 24 24"><path d="M21 4h-7M10 4H3M21 12h-9M8 12H3M21 20h-5M12 20H3M14 2v4M8 10v4M16 18v4"/></symbol>
+    <symbol id="i-trophy" viewBox="0 0 24 24"><path d="M6 9H4.5a2.5 2.5 0 0 1 0-5H6M18 9h1.5a2.5 2.5 0 0 0 0-5H18M4 22h16M10 14.66V17c0 .55-.47.98-.97 1.21C7.85 18.75 7 20.24 7 22M14 14.66V17c0 .55.47.98.97 1.21C16.15 18.75 17 20.24 17 22M18 2H6v7a6 6 0 0 0 12 0V2Z"/></symbol>
+    <symbol id="i-send" viewBox="0 0 24 24"><path d="m22 2-7 20-4-9-9-4Z"/><path d="M22 2 11 13"/></symbol>
+    <symbol id="i-moon" viewBox="0 0 24 24"><path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/></symbol>
+    <symbol id="i-sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/></symbol>
+  </defs>
+</svg>
+
+<template id="screens">
+<!-- 01 LANDING -->
+<div class="wrap"><div class="label">01 · Landing</div>
+<div class="phone"><div class="notch"></div>
+  <div class="status"><span>9:41</span><span>100%</span></div>
+  <div class="landing">
+    <div class="lhead"><div class="brand">Bin<span>der</span></div>
+      <div class="toggle"><svg class="i"><use class="toggle-icon" href="#i-moon"/></svg></div></div>
+    <div class="stack">
+      <div class="mini art m1">
+        <div class="bg" style="background:linear-gradient(160deg,#5B4BC4,#2A1F73)"></div>
+        <div class="body" style="width:150px;height:110px;bottom:-20px;background:#FF7F3E"></div>
+        <div class="head" style="width:78px;height:86px;top:58px;background:#c68863"></div>
+        <div class="hair" style="width:88px;height:48px;top:48px;border-radius:44px 44px 10px 10px;background:#1a1110"></div>
+        <div class="shade"></div>
+        <div class="cap"><b>Raka</b><small>Backend · B27</small></div>
+      </div>
+      <div class="mini art m2">
+        <div class="bg" style="background:linear-gradient(160deg,#80C4E9,#4335A7)"></div>
+        <div class="hair" style="width:110px;height:150px;top:40px;border-radius:55px 55px 20px 20px;background:#24130f"></div>
+        <div class="body" style="width:150px;height:100px;bottom:-20px;background:#FFF6E9"></div>
+        <div class="head" style="width:76px;height:84px;top:62px;background:#d9a07b"></div>
+        <div class="shade"></div>
+        <div class="cap"><b>Nadia</b><small>UI/UX · B27</small></div>
+      </div>
+      <div class="float f1"><svg class="i"><use href="#i-msg"/></svg></div>
+      <div class="float f2"><svg class="i"><use href="#i-trophy"/></svg></div>
+      <div class="float f3"><svg class="i" style="fill:currentColor"><use href="#i-heart"/></svg></div>
+    </div>
+    <h1 class="hero">Find Your<br><span class="grad">Perfect Partner</span></h1>
+    <p class="sub">Meet Binusians, team up,<br>win competitions.</p>
+    <div class="cta"><div class="dot"><svg class="i" style="fill:currentColor"><use href="#i-heart"/></svg></div><span>Get Started</span><b class="chev">»</b></div>
+    <p class="login">Already have an account? <a href="#">Log in</a></p>
+  </div>
+</div></div>
+
+<!-- 02 DISCOVER -->
+<div class="wrap"><div class="label">02 · Discover</div>
+<div class="phone"><div class="notch"></div>
+  <div class="status"><span>9:41</span><span>100%</span></div>
+  <div class="top">
+    <div class="me art"><div class="bg" style="background:#4335A7"></div>
+      <div class="body" style="width:36px;height:16px;bottom:-4px;background:#FF7F3E"></div>
+      <div class="head" style="width:22px;height:24px;top:9px;background:#c68863"></div>
+      <div class="hair" style="width:24px;height:12px;top:7px;border-radius:12px 12px 3px 3px;background:#1a1110"></div></div>
+    <div class="t"><b>Hello, Raka!</b><small>Kemanggisan</small></div>
+    <div class="iconbtn"><svg class="i"><use href="#i-sliders"/></svg></div>
+  </div>
+  <div class="card art">
+    <div class="bg" style="background:radial-gradient(circle at 75% 18%,#80C4E9,transparent 45%),linear-gradient(170deg,#5B4BC4,#2A1F73 75%)"></div>
+    <div class="hair" style="width:230px;height:330px;top:70px;border-radius:115px 115px 40px 40px;background:#1c0f0c"></div>
+    <div class="body" style="width:300px;height:190px;bottom:-30px;background:#FF7F3E"></div>
+    <div class="head" style="width:150px;height:170px;top:110px;background:#d9a07b"></div>
+    <div class="hair" style="width:170px;height:70px;top:96px;border-radius:85px 85px 30px 60px;background:#1c0f0c"></div>
+    <div class="shade"></div>
+    <div class="pill"><svg class="i"><use href="#i-trophy"/></svg>Shared: Hackathon BINUS 2027</div>
+    <div class="info">
+      <h2>Nadia Putri <em>B27</em></h2>
+      <div class="meta">Computer Science · Kemanggisan</div>
+      <div class="badges"><span class="badge win">To win</span><span class="badge">High availability</span><span class="badge sky">UI/UX</span><span class="badge sky">Frontend</span></div>
+    </div>
+  </div>
+  <div class="actions">
+    <div class="rb pass"><svg class="i"><use href="#i-x"/></svg></div>
+    <div class="rb inf"><svg class="i"><use href="#i-info"/></svg></div>
+    <div class="rb like"><svg class="i" style="fill:currentColor"><use href="#i-heart"/></svg></div>
+  </div>
+  <div class="tabs">
+    <div class="tab on"><svg class="i"><use href="#i-flame"/></svg>Discover</div>
+    <div class="tab"><svg class="i"><use href="#i-heart"/></svg>Matches</div>
+    <div class="tab"><svg class="i"><use href="#i-msg"/></svg>Chats</div>
+    <div class="tab"><svg class="i"><use href="#i-user"/></svg>Profile</div>
+  </div>
+</div></div>
+
+<!-- 03 MATCH -->
+<div class="wrap"><div class="label">03 · It's a match</div>
+<div class="phone"><div class="notch"></div>
+  <div class="matchbg" style="background:linear-gradient(170deg,#5B4BC4,#FF7F3E)"></div>
+  <div class="matchveil"></div>
+  <div class="status"><span>9:41</span><span>100%</span></div>
+  <div class="matchlayer">
+    <div class="duo">
+      <div class="p art a">
+        <div class="bg" style="background:linear-gradient(160deg,#5B4BC4,#2A1F73)"></div>
+        <div class="body" style="width:130px;height:80px;bottom:-14px;background:#FF7F3E"></div>
+        <div class="head" style="width:70px;height:78px;top:46px;background:#c68863"></div>
+        <div class="hair" style="width:80px;height:42px;top:38px;border-radius:40px 40px 8px 8px;background:#1a1110"></div>
+      </div>
+      <div class="p art b">
+        <div class="bg" style="background:linear-gradient(160deg,#80C4E9,#4335A7)"></div>
+        <div class="hair" style="width:100px;height:130px;top:30px;border-radius:50px 50px 16px 16px;background:#24130f"></div>
+        <div class="body" style="width:130px;height:76px;bottom:-14px;background:#FFF6E9"></div>
+        <div class="head" style="width:68px;height:76px;top:50px;background:#d9a07b"></div>
+      </div>
+      <div class="heart"><svg class="i" style="fill:currentColor"><use href="#i-heart"/></svg></div>
+    </div>
+    <div class="itsa grad">It's a match!</div>
+    <p class="mline">You and <b>Nadia</b> both want to team up for <b>Hackathon BINUS 2027</b></p>
+    <div class="sectionlabel">Nadia brings</div>
+    <div class="chipsrow"><span class="chip">UI/UX</span><span class="chip">Frontend</span><span class="chip">Pitching</span></div>
+    <div class="btn primary"><svg class="i"><use href="#i-send"/></svg>Send a message</div>
+    <div class="btn secondary">Keep swiping</div>
+  </div>
+</div></div>
+</template>
+
+<section class="row theme-light"><div class="rowtitle">Light theme</div></section>
+<section class="row theme-dark"><div class="rowtitle">Dark theme</div></section>
+
+<script>
+  const tpl = document.getElementById('screens');
+  document.querySelectorAll('.row').forEach(row => {
+    row.appendChild(tpl.content.cloneNode(true));
+    if (row.classList.contains('theme-dark')) {
+      row.querySelectorAll('.toggle-icon').forEach(u => u.setAttribute('href', '#i-sun'));
+    }
+  });
+</script>
+</body>
+</html>

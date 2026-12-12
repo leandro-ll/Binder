@@ -1,0 +1,34 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Binder - Matches</title>
+<meta name="description" content="Everyone you matched with on Binder.">
+<link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
+<script>try{var p=localStorage.getItem('bm-theme')||'system';document.documentElement.dataset.theme=p==='system'?(matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light'):p}catch(e){document.documentElement.dataset.theme='light'}</script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bubblegum+Sans&family=Chango&family=Rubik+Iso&family=Rubik:wght@400;500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="css/tokens.css">
+<link rel="stylesheet" href="css/base.css">
+<link rel="stylesheet" href="css/components.css">
+<link rel="stylesheet" href="css/motion.css">
+</head>
+<body>
+<div class="app-frame" id="app">
+  <header class="page-bar"><h1 class="page-bar__title">Matches</h1></header>
+  <main id="main" class="matches" data-view="matches">
+    <p class="matches__intro text-muted">Everyone who liked you back.</p>
+    <div id="content"></div>
+  </main>
+  <nav class="tabbar" aria-label="Main">
+    <a class="tab" href="index.html"><svg class="icon" width="24" height="24" viewBox="0 0 24 24" aria-hidden="true"><use href="assets/icons.svg#flame"/></svg><span>Discover</span></a>
+    <a class="tab is-active" href="matches.html" aria-current="page"><svg class="icon" width="24" height="24" viewBox="0 0 24 24" aria-hidden="true"><use href="assets/icons.svg#heart"/></svg><span>Matches</span></a>
+    <a class="tab" href="chats.html"><svg class="icon" width="24" height="24" viewBox="0 0 24 24" aria-hidden="true"><use href="assets/icons.svg#message-circle"/></svg><span>Chats</span></a>
+    <a class="tab" href="profile.html"><svg class="icon" width="24" height="24" viewBox="0 0 24 24" aria-hidden="true"><use href="assets/icons.svg#user"/></svg><span>Profile</span></a>
+  </nav>
+</div>
+<script type="module" src="js/pages/matches.js"></script>
+</body>
+</html>
