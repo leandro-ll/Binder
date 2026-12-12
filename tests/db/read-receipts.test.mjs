@@ -67,7 +67,7 @@ test('mark_read never moves the marker backwards', () => withTx(async (tx) => {
 test('mark_read on an empty chat stores nothing', () => withTx(async (tx) => {
   const { a, matchId } = await setup(tx);
   assert.equal(await markRead(tx, a, matchId), null);
-  const [{ n }] = await tx`select count(*)::int as n from public.match_reads`;
+  const [{ n }] = await tx`select count(*)::int as n from public.match_reads where match_id = ${matchId}`;
   assert.equal(n, 0);
 }));
 
@@ -77,7 +77,7 @@ test('mark_read rejects non-members', () => withTx(async (tx) => {
   await asUser(tx, c);
   await assert.rejects(tx.savepoint((sp) => sp`select public.mark_read(${matchId})`), { code: '42501' });
   await asAdmin(tx);
-  const [{ n }] = await tx`select count(*)::int as n from public.match_reads`;
+  const [{ n }] = await tx`select count(*)::int as n from public.match_reads where match_id = ${matchId}`;
   assert.equal(n, 0);
 }));
 
