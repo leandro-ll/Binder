@@ -60,8 +60,12 @@ function buildFields({ initialBody = '', isMock, idPrefix }) {
   const bodyError = el('p', { class: 'field__error', attrs: { hidden: '', role: 'alert' } });
   const photoInput = el('input', { class: 'post-form__photo', attrs: { type: 'file', accept: 'image/jpeg,image/png,image/webp', 'aria-label': 'Add a photo' } });
   const photoError = el('p', { class: 'field__error', attrs: { hidden: '', role: 'alert' } });
+  const { preview, show: showPreview, clear: clearPreview } = buildPreview();
+  const clearPhoto = () => { photoInput.value = ''; clearPreview(); };
+  preview.querySelector('button').addEventListener('click', () => { clearPhoto(); photoInput.focus(); });
   photoInput.addEventListener('change', () => {
     showError(photoError, null);
+    clearPreview();
     const file = photoInput.files?.[0];
     if (!file) return;
     if (isMock) {
@@ -73,9 +77,32 @@ function buildFields({ initialBody = '', isMock, idPrefix }) {
     if (problem) {
       photoInput.value = '';
       showError(photoError, problem);
+      return;
     }
+    showPreview(file);
   });
-  return { textarea, counter, bodyError, photoInput, photoError };
+  return { textarea, counter, bodyError, photoInput, photoError, preview, clearPhoto };
+}
+
+/** Thumbnail of the chosen photo with a remove button; frees the object URL whenever it changes. */
+function buildPreview() {
+  const img = el('img', { class: 'post-form__preview-img', attrs: { alt: 'Preview of the photo you chose' } });
+  const remove = el('button', { class: 'post-form__preview-remove', text: '×', attrs: { type: 'button', 'aria-label': 'Remove the chosen photo' } });
+  const preview = el('div', { class: 'post-form__preview', attrs: { hidden: '' } }, [img, remove]);
+  let url = null;
+  const clear = () => {
+    if (url) URL.revokeObjectURL(url);
+    url = null;
+    img.removeAttribute('src');
+    preview.hidden = true;
+  };
+  const show = (file) => {
+    clear();
+    url = URL.createObjectURL(file);
+    img.setAttribute('src', url);
+    preview.hidden = false;
+  };
+  return { preview, show, clear };
 }
 
 /** Upload (if a file is chosen) then run `write(photoPath)`; cleans up the upload when the write fails. */
@@ -103,6 +130,7 @@ export function mountComposer({ supabase, user, container, onPosted, isMock = fa
     el('div', { class: 'post-form__row' }, [f.counter]),
     f.bodyError,
     f.photoInput,
+    f.preview,
     f.photoError,
     submit,
   ]);
@@ -128,7 +156,7 @@ export function mountComposer({ supabase, user, container, onPosted, isMock = fa
       });
       f.textarea.value = '';
       f.counter.textContent = `0/${MAX_BODY}`;
-      f.photoInput.value = '';
+      f.clearPhoto();
       showError(f.photoError, null);
       onPosted(toPagePost(row));
     } catch (err) {
@@ -157,12 +185,12 @@ export function postActions({ supabase, user, onChanged, onRemoved, isMock = fal
     const save = el('button', { class: 'btn btn--primary', text: 'Save', attrs: { type: 'submit' } });
     const cancel = el('button', { class: 'btn btn--secondary', text: 'Cancel', attrs: { type: 'button' } });
     const form = el('form', { class: 'post-form post-form--edit', attrs: { novalidate: '' } }, [
-      f.textarea, f.counter, f.bodyError, removeBtn, f.photoInput, f.photoError,
+      f.textarea, f.counter, f.bodyError, removeBtn, f.photoInput, f.preview, f.photoError,
       el('div', { class: 'post-form__row' }, [save, cancel]),
     ]);
     const hidden = [...article.children];
     for (const child of hidden) child.hidden = true;
-    const restore = () => { form.remove(); for (const child of hidden) child.hidden = false; };
+    const restore = () => { f.clearPhoto(); form.remove(); for (const child of hidden) child.hidden = false; };
     cancel.addEventListener('click', () => { restore(); article.querySelector('.post__edit')?.focus(); });
 
     form.addEventListener('submit', async (e) => {

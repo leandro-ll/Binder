@@ -108,6 +108,72 @@ test('composer in demo mode refuses photos with a message', () => {
   assert.match(t.form.textContent, /Photos need a real Supabase project/);
 });
 
+function stubObjectUrls() {
+  const made = [];
+  const revoked = [];
+  const original = { create: URL.createObjectURL, revoke: URL.revokeObjectURL };
+  URL.createObjectURL = (file) => { const url = `blob:test/${made.length}`; made.push([url, file]); return url; };
+  URL.revokeObjectURL = (url) => { revoked.push(url); };
+  const restore = () => { URL.createObjectURL = original.create; URL.revokeObjectURL = original.revoke; };
+  return { made, revoked, restore };
+}
+
+const choose = (input, file) => { withFile(input, file); input.dispatchEvent(new window.Event('change')); };
+
+test('composer shows a preview of the chosen photo', (t) => {
+  const urls = stubObjectUrls();
+  t.after(urls.restore);
+  const s = setup(fakeClient());
+  const preview = s.form.querySelector('.post-form__preview');
+  assert.equal(preview.hidden, true);
+  choose(s.file, { type: 'image/png', size: 10 });
+  assert.equal(preview.hidden, false);
+  assert.equal(preview.querySelector('img').getAttribute('src'), 'blob:test/0');
+});
+
+test('choosing another photo swaps the preview and frees the old one', (t) => {
+  const urls = stubObjectUrls();
+  t.after(urls.restore);
+  const s = setup(fakeClient());
+  choose(s.file, { type: 'image/png', size: 10 });
+  choose(s.file, { type: 'image/jpeg', size: 10 });
+  assert.equal(s.form.querySelector('.post-form__preview img').getAttribute('src'), 'blob:test/1');
+  assert.deepEqual(urls.revoked, ['blob:test/0']);
+});
+
+test('the preview remove button clears the photo', (t) => {
+  const urls = stubObjectUrls();
+  t.after(urls.restore);
+  const s = setup(fakeClient());
+  choose(s.file, { type: 'image/png', size: 10 });
+  const preview = s.form.querySelector('.post-form__preview');
+  preview.querySelector('button').dispatchEvent(new window.Event('click'));
+  assert.equal(preview.hidden, true);
+  assert.equal(s.file.value, '');
+  assert.deepEqual(urls.revoked, ['blob:test/0']);
+});
+
+test('a rejected photo gets no preview', (t) => {
+  const urls = stubObjectUrls();
+  t.after(urls.restore);
+  const s = setup(fakeClient());
+  choose(s.file, { type: 'image/gif', size: 10 });
+  assert.equal(s.form.querySelector('.post-form__preview').hidden, true);
+  assert.equal(urls.made.length, 0);
+});
+
+test('posting hides the preview', async (t) => {
+  const urls = stubObjectUrls();
+  t.after(urls.restore);
+  const s = setup(fakeClient());
+  s.ta.value = 'with photo';
+  choose(s.file, { type: 'image/png', size: 10 });
+  await submit(s.form);
+  assert.equal(s.posted.length, 1);
+  assert.equal(s.form.querySelector('.post-form__preview').hidden, true);
+  assert.deepEqual(urls.revoked, ['blob:test/0']);
+});
+
 function article(post) {
   const a = document.createElement('article');
   a.setAttribute('data-post-id', String(post.post_id));

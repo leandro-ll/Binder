@@ -500,6 +500,11 @@ button.chip { min-height: 44px; cursor: pointer; }
 .post-form textarea:focus { outline: 2px solid var(--color-focus); outline-offset: 1px; }
 .post-form__row { display: flex; align-items: center; justify-content: space-between; gap: var(--space-2); }
 .post-form__count { margin-left: auto; }
+.post-form__preview { position: relative; align-self: flex-start; max-width: 100%; }
+.post-form__preview-img { display: block; max-width: 100%; max-height: 320px; object-fit: contain; border-radius: var(--radius-md); border: 1px solid var(--color-border); background: var(--color-surface-2); }
+.post-form__preview-remove { position: absolute; top: var(--space-2); right: var(--space-2); display: grid; place-items: center; width: 44px; height: 44px; padding: 0; border: 0; border-radius: var(--radius-full); background: rgb(0 0 0 / 0.6); color: #fff; font-size: 26px; line-height: 1; cursor: pointer; }
+.post-form__preview-remove:hover { background: rgb(0 0 0 / 0.8); }
+.post-form__preview-remove:focus-visible { outline: 2px solid var(--color-focus); outline-offset: 2px; }
 
 /* ---------- achievement pictures in the profile editor ---------- */
 .achievement-edit__photos { display: flex; flex-direction: column; align-items: flex-start; gap: var(--space-2); margin-top: var(--space-2); }
