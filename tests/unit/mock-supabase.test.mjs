@@ -294,6 +294,10 @@ test('realtime does not deliver to non-members', async () => {
   member.channel('m').on('postgres_changes', spec, (p) => memberGot.push(p)).subscribe();
   outsiderClient.channel('o').on('postgres_changes', spec, (p) => outsiderGot.push(p)).subscribe();
   await sender.from('messages').insert({ match_id: matchedWithRaka.match_id, sender_id: raka.user_id, body: 'private' });
+  // Wait for the member's delivery instead of a fixed sleep: under a busy parallel test run it
+  // can take longer than 50ms. Then give the outsider the same extra time to (wrongly) receive it.
+  const deadline = Date.now() + 2000;
+  while (memberGot.length === 0 && Date.now() < deadline) await new Promise((r) => setTimeout(r, 10));
   await new Promise((r) => setTimeout(r, 50));
   assert.equal(memberGot.length, 1);
   assert.equal(outsiderGot.length, 0);
