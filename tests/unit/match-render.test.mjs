@@ -48,3 +48,15 @@ test('input list is not reordered', () => {
   r.renderMatchTiles(list, opts);
   assert.deepEqual(list, [talked, fresh]);
 });
+
+test('unread chats get a dot on the photo', () => {
+  const [row] = r.renderChatRows([{ ...talked, unread: true }], opts);
+  assert.equal(row.querySelectorAll('.chat-row__avatar .unread-dot').length, 1);
+  assert.match(row.querySelector('a .sr-only').textContent, /unread/);
+  const [read] = r.renderChatRows([{ ...talked, unread: false }], opts);
+  assert.equal(read.querySelector('.unread-dot'), null);
+  assert.equal(read.querySelector('.sr-only'), null);
+  const [noKey] = r.renderChatRows([talked], opts);
+  assert.equal(noKey.querySelector('.unread-dot'), null);
+  assert.equal(noKey.querySelector('.sr-only'), null);
+});

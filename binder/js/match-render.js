@@ -37,9 +37,13 @@ export function renderChatRows(matches, { getPublicUrl, meId, now = new Date() }
     const prefix = last.sender_id === meId ? 'You: ' : '';
     return el('li', {}, [
       el('a', { class: 'chat-row', attrs: { href: chatHref(match.match_id) } }, [
-        renderAvatar(match.other, CHAT_AVATAR_SIZE, getPublicUrl),
+        el('span', { class: 'chat-row__avatar' }, [
+          renderAvatar(match.other, CHAT_AVATAR_SIZE, getPublicUrl),
+          match.unread && el('span', { class: 'unread-dot', attrs: { 'aria-hidden': 'true' } }),
+        ]),
         el('span', { class: 'chat-row__text' }, [
           el('span', { class: 'chat-row__name', text: match.other.full_name }),
+          match.unread && el('span', { class: 'sr-only', text: 'unread' }),
           el('span', { class: 'chat-row__last', text: prefix + last.body }),
         ]),
         el('time', { class: 'chat-row__time', text: stamp(last.sent_at, now), attrs: { datetime: last.sent_at } }),

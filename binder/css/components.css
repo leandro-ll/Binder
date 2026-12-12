@@ -367,6 +367,8 @@ button.chip { min-height: 44px; cursor: pointer; }
 .match-tile__name { position: absolute; left: 12px; right: 12px; bottom: 10px; z-index: 1; font-size: 19px; line-height: 1.2; }
 .chat-row { display: flex; align-items: center; gap: var(--space-3); min-height: 72px; padding: var(--space-3) 18px; color: var(--color-foreground); text-decoration: none; }
 .chat-row:hover { background: var(--color-surface-2); }
+.chat-row__avatar { position: relative; flex: none; display: flex; }
+.unread-dot { position: absolute; top: 0; right: 0; width: 12px; height: 12px; border-radius: 50%; background: var(--color-danger); box-shadow: 0 0 0 2px var(--color-surface); }
 .chat-row__text { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
 .chat-row__name { font-size: 19px; color: var(--color-heading); }
 .chat-row__last { color: var(--color-muted); font-size: 16px; }
