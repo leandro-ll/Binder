@@ -90,7 +90,7 @@ async function submitRegistration(form, button) {
   }
   setBusy(button, true, 'Creating account…');
   try {
-    const { error } = await supabase.auth.signUp({
+    const { data, error } = await supabase.auth.signUp({
       email: values.email,
       password: values.password,
       options: {
@@ -108,6 +108,11 @@ async function submitRegistration(form, button) {
     if (error) {
       setFormError(mapAuthError(error));
       setBusy(button, false);
+      return;
+    }
+    // With "Confirm email" off in Supabase, sign-up returns a session right away.
+    if (data?.session) {
+      globalThis.location.replace('index.html');
       return;
     }
     showInbox(form, values.email);
