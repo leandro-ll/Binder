@@ -24,21 +24,43 @@ export async function startUnreadBadge(supabase) {
   const { data: { session } } = await supabase.auth.getSession();
   if (!session) return;
 
+  let failing = false;
+  let channel = null;
+
   const check = async () => {
     const { data, error } = await supabase.rpc('has_unread');
-    if (error) {
-      handleError(error, 'Could not check new messages');
+    if (!error) {
+      failing = false;
+      setTabDot(tab, data === true);
       return;
     }
-    setTabDot(tab, data === true);
+    if (failing) return;
+    failing = true;
+    handleError(error, 'Could not check new messages');
+  };
+
+  const subscribe = () => {
+    if (channel) return;
+    channel = supabase.channel(CHANNEL_NAME)
+      .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'messages' }, check)
+      .subscribe();
+  };
+
+  const unsubscribe = () => {
+    if (!channel) return;
+    supabase.removeChannel(channel);
+    channel = null;
   };
 
   document.addEventListener('visibilitychange', () => {
     if (document.visibilityState === 'visible') check();
   });
-  const channel = supabase.channel(CHANNEL_NAME)
-    .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'messages' }, check)
-    .subscribe();
-  window.addEventListener('pagehide', () => supabase.removeChannel(channel));
+  window.addEventListener('pagehide', unsubscribe);
+  window.addEventListener('pageshow', (event) => {
+    if (!event.persisted) return;
+    subscribe();
+    check();
+  });
+  subscribe();
   await check();
 }
