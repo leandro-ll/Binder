@@ -34,6 +34,15 @@ async function removeFile(supabase, path) {
   }
 }
 
+const MAX_REASON = 120;
+
+/** Fallback message plus the server's reason, so a failed post says why (e.g. an expired session or a too-big file). */
+export function withReason(fallback, err) {
+  const reason = String(err?.message ?? '').trim();
+  if (!reason) return fallback;
+  return `${fallback}: ${reason.length > MAX_REASON ? `${reason.slice(0, MAX_REASON)}…` : reason}`;
+}
+
 function showError(slot, message) {
   slot.textContent = message ?? '';
   slot.hidden = !message;
@@ -123,7 +132,7 @@ export function mountComposer({ supabase, user, container, onPosted, isMock = fa
       showError(f.photoError, null);
       onPosted(toPagePost(row));
     } catch (err) {
-      onError(err, 'Could not publish your post');
+      onError(err, withReason('Could not publish your post', err));
     } finally {
       setBusy(submit, false);
     }
@@ -179,7 +188,7 @@ export function postActions({ supabase, user, onChanged, onRemoved, isMock = fal
         if (post.photo_path && row.photo_path !== post.photo_path) await removeFile(supabase, post.photo_path);
         onChanged(toPagePost(row, post));
       } catch (err) {
-        onError(err, 'Could not save your changes');
+        onError(err, withReason('Could not save your changes', err));
         setBusy(save, false);
       }
     });
@@ -194,7 +203,7 @@ export function postActions({ supabase, user, onChanged, onRemoved, isMock = fal
       const { error } = await supabase.from('posts').delete().eq('post_id', post.post_id);
       if (error) throw error;
     } catch (err) {
-      onError(err, 'Could not delete your post');
+      onError(err, withReason('Could not delete your post', err));
       return;
     }
     await removeFile(supabase, post.photo_path);

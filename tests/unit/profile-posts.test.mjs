@@ -189,3 +189,12 @@ test('edit cancel returns focus to the post Edit button', () => {
   [...a.querySelectorAll('button')].find((b) => b.textContent === 'Cancel').click();
   assert.equal(focused, 1);
 });
+
+test('withReason adds the server reason to the fallback message', () => {
+  assert.equal(mod.withReason('Could not publish your post', { message: 'The object exceeded the maximum allowed size' }),
+    'Could not publish your post: The object exceeded the maximum allowed size');
+  assert.equal(mod.withReason('Could not publish your post', null), 'Could not publish your post');
+  assert.equal(mod.withReason('Could not publish your post', { message: '  ' }), 'Could not publish your post');
+  const long = mod.withReason('X', { message: 'a'.repeat(300) });
+  assert.ok(long.length <= 3 + 120 + 1, `too long: ${long.length}`);
+});
