@@ -58,6 +58,22 @@
 .btn:disabled, .btn[aria-busy="true"] { opacity: .6; cursor: not-allowed; box-shadow: none; }
 .btn--block { display: flex; width: 100%; }
 
+/* File pickers (post photo, profile picture): the browser's grey box restyled as an app pill. */
+input[type="file"] {
+  max-width: 100%; cursor: pointer;
+  font-family: var(--font-body); font-size: 17px; color: var(--color-muted);
+}
+input[type="file"]::file-selector-button {
+  min-height: 44px; margin-right: var(--space-3); padding: 0 var(--space-4);
+  border: 1px solid var(--color-border); border-radius: var(--radius-full);
+  background: var(--color-surface-2); color: var(--color-heading);
+  font: inherit; font-size: 17px; cursor: pointer;
+  transition: border-color .15s ease;
+}
+.field input[type="file"]::file-selector-button { background: var(--color-surface); }
+input[type="file"]:hover::file-selector-button { border-color: var(--color-accent-text); }
+input[type="file"]:focus-visible { outline: 2px solid var(--color-focus); outline-offset: 2px; }
+
 .round-btn--pass, .round-btn--info, .round-btn--like {
   display: grid; place-items: center; border-radius: 50%;
 }
