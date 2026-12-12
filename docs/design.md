@@ -385,7 +385,7 @@ font). Mockup: [mockups/screens.png](mockups/screens.png).
 |---|---|---|
 | Display (landing headline, "It's a match!") | **Chango** | 32–38px / 1.15 |
 | H1 (screen title, card name, brand) | **Chango** | 20–24px / 1.2 |
-| H2 (section labels: ABOUT, SKILLS, "Nadia brings") | **Rubik Iso** | 16px+ / letter-spacing .06em |
+| H2 (section labels: ABOUT, SKILLS, "Nadia brings") | **Bubblegum Sans** | 16px+ / letter-spacing .06em |
 | Body (subtitles, bio, chat messages, form inputs, error/helper text) | **Bubblegum Sans** | 18–19px / 1.5 |
 | Buttons (CTA pills, "Send a message", "Keep swiping") | **Bubblegum Sans** | 20px |
 | Small / meta (greeting, campus, major · campus, badges, chips, "Shared:" pill, card captions, "Log in" line) | **Bubblegum Sans** | 15–17px / 1.4 |
@@ -396,22 +396,22 @@ font). Mockup: [mockups/screens.png](mockups/screens.png).
 ```html
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Bubblegum+Sans&family=Chango&family=Rubik+Iso&family=Rubik:wght@400;500&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Bubblegum+Sans&family=Chango&family=Rubik:wght@400;500&display=swap" rel="stylesheet">
 ```
 ```css
 --font-display: 'Chango', 'Rubik', system-ui, sans-serif;           /* Display, H1 */
---font-accent:  'Rubik Iso', 'Rubik', system-ui, sans-serif;         /* H2 section labels */
+--font-accent:  'Bubblegum Sans', 'Rubik', system-ui, sans-serif;         /* H2 section labels */
 --font-body:    'Bubblegum Sans', 'Rubik', system-ui, sans-serif;    /* body, buttons, small, captions */
 ```
 
 Usage rules:
-- Chango, Rubik Iso and Bubblegum Sans each come in **one weight (400)**. Never set `font-weight`
+- Chango and Bubblegum Sans each come in **one weight (400)**. Never set `font-weight`
   bold on them (browsers fake it and it looks smeared). Show emphasis with size or color instead.
 - Bubblegum Sans looks small and narrow, so body sizes run about 2–3px larger than a normal sans
   (18–19px body, 15px minimum for meta). Never go below 13px.
 - Chango is very wide, so truncate long names on cards with an ellipsis. Display text stays at ≤ 2 lines.
-- Rubik Iso (hatched 3D look) is for **H2 section labels only**: short, 16px+, in foreground or
-  accent color, never muted grey.
+- H2 section labels use Bubblegum Sans (Rubik Iso was dropped on 2026-12-12): short, 16px+,
+  letter-spaced, in foreground or accent color, never muted grey.
 - The phone-frame status bar in mockups uses the system font. It isn't part of the app.
 
 ### 6.3 Spacing, radius, elevation, motion
