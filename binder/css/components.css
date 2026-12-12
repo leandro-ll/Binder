@@ -470,3 +470,10 @@ button.chip { min-height: 44px; cursor: pointer; }
 .post-form textarea:focus { outline: 2px solid var(--color-focus); outline-offset: 1px; }
 .post-form__row { display: flex; align-items: center; justify-content: space-between; gap: var(--space-2); }
 .post-form__count { margin-left: auto; }
+
+/* ---------- achievement pictures in the profile editor ---------- */
+.achievement-edit__photos { display: flex; flex-direction: column; align-items: flex-start; gap: var(--space-2); margin-top: var(--space-2); }
+.achievement-edit__photos .achievement__thumbs { margin-top: 0; flex-wrap: wrap; }
+.achievement-edit__photos [hidden] { display: none; }
+.achievement-edit__thumb { position: relative; }
+.achievement-edit__remove { position: absolute; top: 0; right: 0; min-width: 44px; min-height: 44px; }

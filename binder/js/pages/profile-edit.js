@@ -1,9 +1,11 @@
-import { supabase } from '../supabaseClient.js';
+import { supabase, IS_MOCK } from '../supabaseClient.js';
 import { el, icon, setBusy, toast, handleError } from '../ui.js';
 import { setFieldError, setFormError } from '../forms.js';
 import { validateBio, validatePhoto } from '../lib/validation.js';
 import { batchLabel } from '../lib/format.js';
 import { diffSkills } from '../lib/skills.js';
+import { mediaPath } from '../lib/media.js';
+import { addPhotoPath, removePhotoPath, photoControls } from '../lib/achievement-photos.js';
 
 const MAX_BIO = 300;
 const FIRST_BATCH = 2015;
@@ -12,6 +14,9 @@ const MIN_ACH_YEAR = 2010;
 const MAX_ACH_YEAR = 2035;
 const PHOTO_EXT = { 'image/jpeg': 'jpg', 'image/png': 'png', 'image/webp': 'webp' };
 const FIELD_ORDER = ['bio', 'photo', 'campus_id', 'major_id', 'batch_year', 'availability', 'commitment'];
+
+const DEMO_PHOTO_MESSAGE = 'Photos need a real Supabase project';
+const getMediaUrl = (path) => supabase.storage.from('media').getPublicUrl(path).data.publicUrl;
 
 const byId = (id) => document.getElementById(id);
 
@@ -130,15 +135,75 @@ async function saveSkills(ctx, selected) {
 function achievementsField(userId, achievements) {
   const list = el('ul', { class: 'achievement-list achievement-list--edit' });
   const items = [...achievements];
+  const busy = new Set();
+
+  const removeFilesQuietly = async (paths) => {
+    if (!paths.length) return;
+    try { await supabase.storage.from('media').remove(paths); } catch { /* orphan files are accepted */ }
+  };
+
+  const replaceItem = (id, next) => {
+    const index = items.findIndex((x) => x.achievement_id === id);
+    if (index >= 0) items[index] = next;
+  };
+
+  async function savePaths(a, paths) {
+    const { error } = await supabase.from('achievements').update({ photo_paths: paths })
+      .eq('achievement_id', a.achievement_id).eq('user_id', userId);
+    return error;
+  }
+
+  async function addPicture(a, file) {
+    const slot = `ach_photo_${a.achievement_id}`;
+    if (IS_MOCK) return setFieldError(slot, DEMO_PHOTO_MESSAGE);
+    const message = validatePhoto(file);
+    setFieldError(slot, message ?? '');
+    if (message || busy.has(a.achievement_id)) return;
+    busy.add(a.achievement_id);
+    try {
+      const path = mediaPath(userId, 'achievements', file);
+      const upload = await supabase.storage.from('media').upload(path, file, { contentType: file.type });
+      if (upload.error) return handleError(upload.error, 'Could not upload picture');
+      const next = { ...a, photo_paths: addPhotoPath(a.photo_paths, path) };
+      const error = await savePaths(a, next.photo_paths);
+      if (error) {
+        await removeFilesQuietly([path]);
+        return handleError(error, 'Could not add picture');
+      }
+      replaceItem(a.achievement_id, next);
+      paintList();
+    } catch (err) {
+      handleError(err, 'Could not add picture');
+    } finally {
+      busy.delete(a.achievement_id);
+    }
+  }
+
+  async function removePicture(a, path) {
+    if (busy.has(a.achievement_id)) return;
+    busy.add(a.achievement_id);
+    try {
+      const next = { ...a, photo_paths: removePhotoPath(a.photo_paths, path) };
+      const error = await savePaths(a, next.photo_paths);
+      if (error) return handleError(error, 'Could not remove picture');
+      replaceItem(a.achievement_id, next);
+      paintList();
+      await removeFilesQuietly([path]);
+    } finally {
+      busy.delete(a.achievement_id);
+    }
+  }
 
   const paintList = () => {
     list.replaceChildren(...items.map((a) => {
       const remove = el('button', { class: 'btn btn--icon', attrs: { type: 'button', 'aria-label': `Remove ${a.title}` } }, [icon('trash-2')]);
       remove.addEventListener('click', () => removeAchievement(a, remove));
       const meta = [a.year, a.result].filter(Boolean).join(' · ');
-      return el('li', { class: 'achievement' }, [
+      return el('li', { class: 'achievement achievement--rich' }, [
         icon('trophy'),
-        el('div', {}, [el('span', { class: 'achievement__title', text: a.title }), el('span', { class: 'text-muted text-small', text: meta })]),
+        el('div', {}, [el('span', { class: 'achievement__title', text: a.title }), el('span', { class: 'text-muted text-small', text: meta }),
+          photoControls(a, { getMediaUrl, onAdd: (file) => addPicture(a, file), onRemove: (path) => removePicture(a, path) }),
+        ]),
         remove,
       ]);
     }));
@@ -152,8 +217,9 @@ function achievementsField(userId, achievements) {
       handleError(error, 'Could not remove achievement');
       return;
     }
-    items.splice(items.indexOf(a), 1);
+    items.splice(items.findIndex((x) => x.achievement_id === a.achievement_id), 1);
     paintList();
+    await removeFilesQuietly(a.photo_paths ?? []);
   }
 
   const title = el('input', { attrs: { id: 'ach_title', type: 'text', maxlength: '120', 'aria-describedby': 'err-ach_title' } });
