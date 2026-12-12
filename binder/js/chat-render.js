@@ -34,3 +34,10 @@ export function renderMessages(list, meId, now, lastDay = null) {
   }
   return frag;
 }
+
+/** Shows "Seen" under one bubble, removing it from any other. A null id just clears it. */
+export function showSeen(list, messageId) {
+  list.querySelectorAll('.bubble__seen').forEach((node) => node.remove());
+  if (messageId == null) return;
+  list.querySelector(`[data-message-id="${messageId}"]`)?.appendChild(el('span', { class: 'bubble__seen', text: 'Seen' }));
+}

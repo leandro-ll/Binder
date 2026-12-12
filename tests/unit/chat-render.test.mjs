@@ -3,11 +3,12 @@ import assert from 'node:assert/strict';
 import { parseHTML } from 'linkedom';
 
 let renderMessages;
+let showSeen;
 before(async () => {
   const { window, document } = parseHTML('<!doctype html><html><body></body></html>');
   globalThis.window = window;
   globalThis.document = document;
-  ({ renderMessages } = await import('../../binder/js/chat-render.js'));
+  ({ renderMessages, showSeen } = await import('../../binder/js/chat-render.js'));
 });
 
 const now = new Date(2027, 2, 20, 10, 0);
@@ -50,4 +51,17 @@ test('renders hostile body as text', () => {
   assert.equal(host.querySelector('img'), null);
   assert.equal(host.querySelector('script'), null);
   assert.ok(host.textContent.includes(body));
+});
+
+test('showSeen marks one bubble, moves it, and clears it', () => {
+  const list = [msg(1, 'me', 'a', new Date(2027, 2, 20, 9, 0)), msg(2, 'me', 'b', new Date(2027, 2, 20, 9, 1))];
+  const host = toHost(renderMessages(list, 'me', now));
+  showSeen(host, 1);
+  assert.equal(host.querySelectorAll('.bubble__seen').length, 1);
+  assert.equal(host.querySelector('[data-message-id="1"] .bubble__seen').textContent, 'Seen');
+  showSeen(host, 2);
+  assert.equal(host.querySelectorAll('.bubble__seen').length, 1);
+  assert.ok(host.querySelector('[data-message-id="2"] .bubble__seen'));
+  showSeen(host, null);
+  assert.equal(host.querySelectorAll('.bubble__seen').length, 0);
 });

@@ -26,3 +26,10 @@ export function mergeMessages(existing, incoming) {
   const merged = added.length === 0 ? existing : [...existing, ...added].sort(byTime);
   return { merged, added, appendOnly };
 }
+
+/** Id of my latest message when the other person's read marker has reached it, else null. */
+export function seenMessageId(messages, meId, otherReadId) {
+  if (otherReadId == null) return null;
+  const latestOwn = messages.findLast((m) => m.sender_id === meId);
+  return latestOwn && otherReadId >= latestOwn.message_id ? latestOwn.message_id : null;
+}

@@ -386,6 +386,7 @@ button.chip { min-height: 44px; cursor: pointer; }
 .day-sep { align-self: center; margin: var(--space-2) 0; padding: 2px var(--space-3); font-size: 14px; color: var(--color-muted); background: var(--color-surface-2); border-radius: var(--radius-full); }
 .bubble__body { margin: 0; white-space: pre-wrap; }
 .bubble__time { display: block; margin-top: 2px; font-size: 13px; opacity: .75; text-align: right; }
+.bubble__seen { display: block; font-size: 13px; opacity: .75; text-align: right; }
 .composer { flex: none; position: sticky; bottom: 0; padding: var(--space-3) var(--space-4) calc(var(--space-3) + env(safe-area-inset-bottom)); background: var(--color-surface); border-top: 1px solid var(--color-border); }
 .composer[hidden] { display: none; }
 .composer__row { display: flex; align-items: center; gap: var(--space-3); }
