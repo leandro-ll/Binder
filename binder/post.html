@@ -1,0 +1,39 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Binder - New post</title>
+<meta name="description" content="Write a new Binder post.">
+<link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
+<script>try{var p=localStorage.getItem('bm-theme')||'system';document.documentElement.dataset.theme=p==='system'?(matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light'):p}catch(e){document.documentElement.dataset.theme='light'}</script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bubblegum+Sans&family=Chango&family=Rubik+Iso&family=Rubik:wght@400;500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="css/tokens.css">
+<link rel="stylesheet" href="css/base.css">
+<link rel="stylesheet" href="css/components.css">
+<link rel="stylesheet" href="css/motion.css">
+</head>
+<body>
+<div class="app-frame">
+  <main id="main" class="profile-page post-page">
+    <div class="profile-page__bar">
+      <a class="btn btn--icon" href="profile.html" aria-label="Back to your profile"><svg class="icon" width="24" height="24" viewBox="0 0 24 24" aria-hidden="true"><use href="assets/icons.svg#chevron-left"/></svg></a>
+      <h1 id="post-heading" tabindex="-1">New post</h1>
+    </div>
+    <p class="text-muted">Share a win, a project or what you're looking for. It shows up on your profile.</p>
+    <div id="composer"></div>
+  </main>
+  <nav class="tabbar" aria-label="Main">
+    <a class="tab" href="index.html"><svg class="icon" width="24" height="24" viewBox="0 0 24 24" aria-hidden="true"><use href="assets/icons.svg#flame"/></svg><span>Discover</span></a>
+    <a class="tab" href="matches.html"><svg class="icon" width="24" height="24" viewBox="0 0 24 24" aria-hidden="true"><use href="assets/icons.svg#heart"/></svg><span>Matches</span></a>
+    <a class="tab tab--post is-active" href="post.html" aria-label="New post" aria-current="page"><span class="tab__fab"><svg class="icon" width="24" height="24" viewBox="0 0 24 24" aria-hidden="true"><use href="assets/icons.svg#plus"/></svg></span></a>
+    <a class="tab" href="chats.html"><svg class="icon" width="24" height="24" viewBox="0 0 24 24" aria-hidden="true"><use href="assets/icons.svg#message-circle"/></svg><span>Chats</span></a>
+    <a class="tab" id="profile-tab" href="profile.html"><svg class="icon" width="24" height="24" viewBox="0 0 24 24" aria-hidden="true"><use href="assets/icons.svg#user"/></svg><span>Profile</span></a>
+  </nav>
+</div>
+<script type="module" src="js/pages/post.js"></script>
+<script type="module" src="js/pages/unread-badge-entry.js"></script>
+</body>
+</html>

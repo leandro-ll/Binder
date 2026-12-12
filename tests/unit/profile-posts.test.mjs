@@ -33,12 +33,10 @@ function fakeClient({ uploadError = null, writeError = null, row = ROW } = {}) {
 function setup(client, extra = {}) {
   document.body.replaceChildren();
   const host = document.createElement('div');
-  const list = document.createElement('div');
-  host.appendChild(list);
   document.body.appendChild(host);
   const posted = [];
   const errors = [];
-  mod.mountComposer({ supabase: client, user: USER, list, onPosted: (p) => posted.push(p), onError: (e) => errors.push(e), ...extra });
+  mod.mountComposer({ supabase: client, user: USER, container: host, onPosted: (p) => posted.push(p), onError: (e) => errors.push(e), ...extra });
   const form = host.querySelector('form');
   return { form, posted, errors, ta: form.querySelector('textarea'), file: form.querySelector('input[type=file]') };
 }

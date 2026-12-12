@@ -26,15 +26,7 @@ test('non-uuid is invalid', () => {
   assert.deepEqual(parseProfileTarget('?user=abc', ME), { userId: null, own: false, valid: false });
 });
 
-test('COMPOSE_HREF opens your own profile at the composer', async () => {
+test('COMPOSE_HREF opens the new-post page', async () => {
   const { COMPOSE_HREF } = await import('../../binder/js/lib/profile-url.js');
-  assert.equal(COMPOSE_HREF, 'profile.html#compose');
-});
-
-test('wantsCompose is true only for the #compose hash', async () => {
-  const { wantsCompose } = await import('../../binder/js/lib/profile-url.js');
-  assert.equal(wantsCompose('#compose'), true);
-  assert.equal(wantsCompose(''), false);
-  assert.equal(wantsCompose('#posts'), false);
-  assert.equal(wantsCompose('#composer'), false);
+  assert.equal(COMPOSE_HREF, 'post.html');
 });

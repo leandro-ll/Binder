@@ -1,7 +1,8 @@
 // Composer and edit/delete handlers for the signed-in user's own posts.
 //
-// Contract used by profile.js:
-//   mountComposer({ supabase, user, list, onPosted(post), isMock })
+// Contract:
+//   mountComposer({ supabase, user, container, onPosted(post), isMock }) -> form   (used by post.html)
+// Used by profile.js:
 //   postActions({ supabase, user, onChanged(post), onRemoved(postId), confirm }) -> { onEdit(post, article), onDelete(post, article) }
 // The page owns the list: onPosted/onChanged receive the page post shape (get_posts row) and
 // onRemoved(post.post_id) is called after a delete; the page updates both its state and the DOM.
@@ -85,7 +86,7 @@ async function uploadThenWrite({ supabase, user, file, write }) {
   }
 }
 
-export function mountComposer({ supabase, user, list, onPosted, isMock = false, onError = handleError }) {
+export function mountComposer({ supabase, user, container, onPosted, isMock = false, onError = handleError }) {
   const f = buildFields({ isMock, idPrefix: 'composer' });
   const submit = el('button', { class: 'btn btn--primary', text: 'Post', attrs: { type: 'submit' } });
   const form = el('form', { class: 'post-form post-composer', attrs: { novalidate: '' } }, [
@@ -128,7 +129,8 @@ export function mountComposer({ supabase, user, list, onPosted, isMock = false, 
     }
   });
 
-  list.before(form);
+  container.append(form);
+  return form;
 }
 
 export function postActions({ supabase, user, onChanged, onRemoved, isMock = false, confirm = (msg) => globalThis.confirm(msg), onError = handleError }) {

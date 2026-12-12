@@ -2,13 +2,13 @@ import { supabase, IS_MOCK } from '../supabaseClient.js';
 import { requireSession } from '../auth-guard.js';
 import { el, icon, renderAvatar, handleError } from '../ui.js';
 import { renderProfileHeader, renderAchievements, renderPost, markLikeBusy } from '../profile-render.js';
-import { parseProfileTarget, wantsCompose } from '../lib/profile-url.js';
+import { parseProfileTarget, COMPOSE_HREF } from '../lib/profile-url.js';
 import { createPostList } from '../lib/post-list.js';
 import { createLikeToggle } from '../lib/like-toggle.js';
 import { renderEditForm } from './profile-edit.js';
 import { openSettings } from './profile-settings.js';
 import { openImage } from './image-viewer.js';
-import { mountComposer, postActions } from './profile-posts.js';
+import { postActions } from './profile-posts.js';
 
 const POST_PAGE_SIZE = 20;
 
@@ -136,7 +136,8 @@ function createPostsSection(ctx) {
   const root = section('posts', 'POSTS', []);
   root.id = 'posts';
   root.append(listEl, empty, more);
-  if (own) mountComposer({ supabase, user, isMock: IS_MOCK, list: listEl, onPosted: (post) => posts.add([post], true) });
+  // Writing happens on its own page (post.html); new posts show up here on the next load.
+  if (own) listEl.before(el('a', { class: 'btn btn--secondary profile-page__new-post', text: 'New post', attrs: { href: COMPOSE_HREF } }));
   return { root, init: (first) => { more.hidden = first.length < POST_PAGE_SIZE; posts.add(first); } };
 }
 
@@ -183,30 +184,6 @@ async function showEdit(ctx) {
   }
 }
 
-/** Scroll to the composer, put the cursor in it, and drop the hash so the Post button works again. */
-function focusComposer() {
-  const textarea = document.querySelector('.post-composer textarea');
-  if (!textarea) return;
-  textarea.scrollIntoView({ block: 'center' });
-  textarea.focus({ preventScroll: true });
-  history.replaceState(null, '', globalThis.location.pathname + globalThis.location.search);
-}
-
-/** The nav bar's Post button links to profile.html#compose; on your own page it only changes the hash. */
-function watchCompose(ctx) {
-  if (wantsCompose(globalThis.location.hash)) focusComposer();
-  globalThis.addEventListener('hashchange', async () => {
-    if (!wantsCompose(globalThis.location.hash)) return;
-    try {
-      // From the edit view the composer isn't on screen: show the page first.
-      if (!document.querySelector('.post-composer')) await loadPage(ctx);
-      focusComposer();
-    } catch (err) {
-      handleError(err, 'Could not open the post box');
-    }
-  });
-}
-
 async function init() {
   try {
     const { user } = await requireSession();
@@ -214,8 +191,7 @@ async function init() {
     markProfileTab(target.own);
     if (!target.valid) return showNotFound();
     const ctx = { user, userId: target.userId };
-    if (!(await loadPage(ctx))) return showNotFound();
-    if (target.own) watchCompose(ctx);
+    if (!(await loadPage(ctx))) showNotFound();
   } catch (err) {
     main.replaceChildren(el('p', { class: 'field__error', attrs: { role: 'alert' }, text: 'Could not load this profile. Refresh to try again.' }));
     handleError(err, 'Could not load this profile');

@@ -10,7 +10,5 @@ export function parseProfileTarget(search, meId) {
   return { userId: raw, own: raw.toLowerCase() === String(meId).toLowerCase(), valid: true };
 }
 
-/** Where the nav bar's Post button goes: your own profile, focused on the composer. */
-export const COMPOSE_HREF = 'profile.html#compose';
-
-export const wantsCompose = (hash) => hash === '#compose';
+/** Where the nav bar's Post button and the profile's New post link go. */
+export const COMPOSE_HREF = 'post.html';
