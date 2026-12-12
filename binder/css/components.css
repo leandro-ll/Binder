@@ -450,3 +450,13 @@ button.chip { min-height: 44px; cursor: pointer; }
 .post__like .icon { width: 20px; height: 20px; }
 .post__like[aria-pressed="true"] { color: var(--color-accent-text); border-color: currentColor; }
 .post__like[aria-pressed="true"] .icon { fill: currentColor; }
+
+/* ---------- profile page: sections, picture viewer, settings sheet ---------- */
+.profile-page__section { display: flex; flex-direction: column; gap: var(--space-2); }
+.profile-page__missing { align-items: flex-start; }
+.posts__list { display: flex; flex-direction: column; gap: var(--space-3); }
+.posts__more { align-self: center; min-height: 44px; }
+.image-viewer { position: fixed; inset: 0; z-index: 70; display: flex; align-items: center; justify-content: center; background: rgba(14,10,34,.92); }
+.image-viewer__img { max-width: 100%; max-height: 100%; object-fit: contain; }
+.image-viewer__close { position: absolute; top: var(--space-4); right: var(--space-4); }
+.sheet__settings { display: flex; flex-direction: column; gap: var(--space-4); }

@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Binder - Profile</title>
-<meta name="description" content="Your Binder profile.">
+<meta name="description" content="A Binder profile.">
 <link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
 <script>try{var p=localStorage.getItem('bm-theme')||'system';document.documentElement.dataset.theme=p==='system'?(matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light'):p}catch(e){document.documentElement.dataset.theme='light'}</script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -24,9 +24,14 @@
     <a class="tab" href="index.html"><svg class="icon" width="24" height="24" viewBox="0 0 24 24" aria-hidden="true"><use href="assets/icons.svg#flame"/></svg><span>Discover</span></a>
     <a class="tab" href="matches.html"><svg class="icon" width="24" height="24" viewBox="0 0 24 24" aria-hidden="true"><use href="assets/icons.svg#heart"/></svg><span>Matches</span></a>
     <a class="tab" href="chats.html"><svg class="icon" width="24" height="24" viewBox="0 0 24 24" aria-hidden="true"><use href="assets/icons.svg#message-circle"/></svg><span>Chats</span></a>
-    <a class="tab is-active" href="profile.html" aria-current="page"><svg class="icon" width="24" height="24" viewBox="0 0 24 24" aria-hidden="true"><use href="assets/icons.svg#user"/></svg><span>Profile</span></a>
+    <a class="tab" id="profile-tab" href="profile.html"><svg class="icon" width="24" height="24" viewBox="0 0 24 24" aria-hidden="true"><use href="assets/icons.svg#user"/></svg><span>Profile</span></a>
   </nav>
 </div>
+<div id="sheet-backdrop" class="sheet__backdrop" hidden></div>
+<section id="settings-sheet" class="sheet" role="dialog" aria-modal="true" aria-label="Settings" hidden>
+  <div class="sheet__bar"><button id="settings-close" class="btn btn--icon" type="button" aria-label="Close"><svg class="icon" width="24" height="24" viewBox="0 0 24 24" aria-hidden="true"><use href="assets/icons.svg#x"/></svg></button></div>
+  <div id="settings-body" class="sheet__settings"></div>
+</section>
 <script type="module" src="js/pages/profile.js"></script>
 <script type="module" src="js/pages/unread-badge-entry.js"></script>
 </body>
