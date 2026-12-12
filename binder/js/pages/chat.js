@@ -22,6 +22,7 @@ let matchId = null;
 let channel = null;
 let otherId = null;
 let otherReadId = null;
+let markReadFailing = false;
 
 function showNotFound() {
   $('messages').hidden = true;
@@ -110,7 +111,13 @@ async function loadOtherRead() {
 async function markRead() {
   if (document.visibilityState !== 'visible') return;
   const { error } = await supabase.rpc('mark_read', { p_match_id: Number(matchId) });
-  if (error) handleError(error, 'Could not update read status');
+  if (!error) {
+    markReadFailing = false;
+    return;
+  }
+  if (markReadFailing) return;
+  markReadFailing = true;
+  handleError(error, 'Could not update read status');
 }
 
 async function loadHistory() {
