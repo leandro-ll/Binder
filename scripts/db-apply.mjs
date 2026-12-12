@@ -12,7 +12,7 @@ const arg = process.argv[2];
 const files = arg
   ? [arg]
   : readdirSync(dir)
-      .filter((f) => /^0[1-4].*\.sql$/.test(f))
+      .filter((f) => /^0[1-5].*\.sql$/.test(f))
       .sort()
       .map((f) => join(dir, f));
 

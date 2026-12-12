@@ -282,6 +282,7 @@ $$;
 
 -- ---------------------------------------------------------------- get_my_matches
 -- The caller's matches with the other person and the last message, most recent activity first.
+-- Superseded by 05_read_receipts.sql (adds "unread").
 create or replace function public.get_my_matches()
 returns setof jsonb
 language plpgsql
