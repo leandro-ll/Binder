@@ -1,4 +1,4 @@
-import { supabase } from '../supabaseClient.js';
+import { supabase, IS_MOCK } from '../supabaseClient.js';
 import { requireSession } from '../auth-guard.js';
 import { el, icon, renderAvatar, handleError } from '../ui.js';
 import { renderProfileHeader, renderAchievements, renderPost } from '../profile-render.js';
@@ -118,7 +118,7 @@ function createPostsSection(ctx) {
     },
     onError: (err) => handleError(err, 'Could not update your like'),
   });
-  if (own) actions = postActions({ supabase, user, onChanged: posts.replace, onRemoved: posts.remove });
+  if (own) actions = postActions({ supabase, user, isMock: IS_MOCK, onChanged: posts.replace, onRemoved: posts.remove });
 
   more.addEventListener('click', async () => {
     more.disabled = true;
@@ -136,7 +136,7 @@ function createPostsSection(ctx) {
   const root = section('posts', 'POSTS', []);
   root.id = 'posts';
   root.append(listEl, empty, more);
-  if (own) mountComposer({ supabase, user, list: listEl, onPosted: (post) => posts.add([post], true) });
+  if (own) mountComposer({ supabase, user, isMock: IS_MOCK, list: listEl, onPosted: (post) => posts.add([post], true) });
   return { root, init: (first) => { posts.add(first); more.hidden = first.length < POST_PAGE_SIZE; } };
 }
 
