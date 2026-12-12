@@ -42,14 +42,14 @@ function showError(slot, message) {
 function buildFields({ initialBody = '', isMock, idPrefix }) {
   const textarea = el('textarea', {
     class: 'input post-form__body',
-    attrs: { id: `${idPrefix}-body`, rows: '3', maxlength: String(MAX_BODY * 2), 'aria-label': 'Post text', placeholder: 'Share something with your teammates' },
+    attrs: { id: `${idPrefix}-body`, rows: '3', maxlength: String(MAX_BODY * 2) /* allow overshoot so the counter and validator can explain the limit */, 'aria-label': 'Post text', placeholder: 'Share something with your teammates' },
   });
   textarea.value = initialBody;
   const counter = el('span', { class: 'text-muted text-small post-form__count', text: `${initialBody.length}/${MAX_BODY}` });
   textarea.addEventListener('input', () => { counter.textContent = `${textarea.value.length}/${MAX_BODY}`; });
-  const bodyError = el('p', { class: 'field-error', attrs: { hidden: '', role: 'alert' } });
+  const bodyError = el('p', { class: 'field__error', attrs: { hidden: '', role: 'alert' } });
   const photoInput = el('input', { class: 'post-form__photo', attrs: { type: 'file', accept: 'image/jpeg,image/png,image/webp', 'aria-label': 'Add a photo' } });
-  const photoError = el('p', { class: 'field-error', attrs: { hidden: '', role: 'alert' } });
+  const photoError = el('p', { class: 'field__error', attrs: { hidden: '', role: 'alert' } });
   photoInput.addEventListener('change', () => {
     showError(photoError, null);
     const file = photoInput.files?.[0];

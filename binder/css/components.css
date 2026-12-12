@@ -460,3 +460,13 @@ button.chip { min-height: 44px; cursor: pointer; }
 .image-viewer__img { max-width: 100%; max-height: 100%; object-fit: contain; }
 .image-viewer__close { position: absolute; top: var(--space-4); right: var(--space-4); }
 .sheet__settings { display: flex; flex-direction: column; gap: var(--space-4); }
+
+/* post composer and inline edit form */
+.post [hidden], .post-form [hidden] { display: none; }
+.post-composer { margin-bottom: var(--space-4); }
+.post-form { display: flex; flex-direction: column; gap: var(--space-2); padding: var(--space-4); background: var(--color-surface); border: 1px solid var(--color-border); border-radius: var(--radius-lg); }
+.post-form--edit { padding: 0; border: 0; background: none; }
+.post-form textarea { min-height: 96px; padding: var(--space-3) var(--space-4); background: var(--color-surface-2); color: var(--color-foreground); border: 1px solid transparent; border-radius: var(--radius-sm); resize: vertical; font: inherit; }
+.post-form textarea:focus { outline: 2px solid var(--color-focus); outline-offset: 1px; }
+.post-form__row { display: flex; align-items: center; justify-content: space-between; gap: var(--space-2); }
+.post-form__count { margin-left: auto; }
