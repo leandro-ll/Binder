@@ -66,3 +66,15 @@ test('remove button calls onRemove with its path', () => {
   node.querySelectorAll('button[aria-label^="Remove picture"]')[1].click();
   assert.deepEqual(calls, ['b']);
 });
+
+test('adding a picture to an achievement with 2 paths yields 3, keeping the old ones', () => {
+  assert.deepEqual(p.addPhotoPath(['a', 'b'], 'c'), ['a', 'b', 'c']);
+});
+
+test('normalizeAchievements fills missing photo_paths without mutating', () => {
+  const input = [{ achievement_id: 1, title: 'T' }, { achievement_id: 2, title: 'U', photo_paths: ['x'] }];
+  const out = p.normalizeAchievements(input);
+  assert.deepEqual(out.map((a) => a.photo_paths), [[], ['x']]);
+  assert.equal(input[0].photo_paths, undefined);
+  assert.deepEqual(p.normalizeAchievements(undefined), []);
+});

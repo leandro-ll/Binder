@@ -5,7 +5,7 @@ import { validateBio, validatePhoto } from '../lib/validation.js';
 import { batchLabel } from '../lib/format.js';
 import { diffSkills } from '../lib/skills.js';
 import { mediaPath } from '../lib/media.js';
-import { addPhotoPath, removePhotoPath, photoControls } from '../lib/achievement-photos.js';
+import { normalizeAchievements, addPhotoPath, removePhotoPath, photoControls } from '../lib/achievement-photos.js';
 
 const MAX_BIO = 300;
 const FIRST_BATCH = 2015;
@@ -134,7 +134,7 @@ async function saveSkills(ctx, selected) {
 
 function achievementsField(userId, achievements) {
   const list = el('ul', { class: 'achievement-list achievement-list--edit' });
-  const items = [...achievements];
+  const items = normalizeAchievements(achievements);
   const busy = new Set();
 
   const removeFilesQuietly = async (paths) => {

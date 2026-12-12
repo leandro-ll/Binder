@@ -14,6 +14,11 @@ export function removePhotoPath(paths, path) {
   return (paths ?? []).filter((p) => p !== path);
 }
 
+/** Copies of the achievements with a guaranteed `photo_paths` array. */
+export function normalizeAchievements(achievements) {
+  return (achievements ?? []).map((a) => ({ ...a, photo_paths: a.photo_paths ?? [] }));
+}
+
 /**
  * Thumbnails with remove buttons plus an "Add picture" button (absent at the limit)
  * for one saved achievement. Callbacks: onAdd(file), onRemove(path).

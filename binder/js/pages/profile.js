@@ -162,7 +162,7 @@ async function loadPage(ctx) {
 
 async function showEdit(ctx) {
   try {
-    const candidate = await rpc('get_profile', { p_user: ctx.user.id });
+    const candidate = await fetchProfile(ctx.user.id);
     const avatar = renderAvatar(candidate, 96, getPublicUrl);
     const form = await renderEditForm({ user: ctx.user, candidate, avatar }, async (_saved, photoChanged) => {
       // Always reload: achievements are written instantly, even if the user cancels.
