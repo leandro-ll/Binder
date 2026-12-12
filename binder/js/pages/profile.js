@@ -1,7 +1,7 @@
 import { supabase, IS_MOCK } from '../supabaseClient.js';
 import { requireSession } from '../auth-guard.js';
 import { el, icon, renderAvatar, handleError } from '../ui.js';
-import { renderProfileHeader, renderAchievements, renderPost } from '../profile-render.js';
+import { renderProfileHeader, renderAchievements, renderPost, markLikeBusy } from '../profile-render.js';
 import { parseProfileTarget } from '../lib/profile-url.js';
 import { createPostList } from '../lib/post-list.js';
 import { createLikeToggle } from '../lib/like-toggle.js';
@@ -98,14 +98,7 @@ function createPostsSection(ctx) {
     return node;
   }
 
-  const posts = createPostList({ list: listEl, build, onEmptyChange: (isEmpty) => { empty.hidden = !isEmpty; } });
-  const markLikeBusy = (node, busy) => {
-    const btn = node?.querySelector('.post__like');
-    if (!btn) return;
-    btn.disabled = busy;
-    if (busy) btn.setAttribute('aria-busy', 'true');
-    else btn.removeAttribute('aria-busy');
-  };
+  const posts = createPostList({ list: listEl, build, onEmptyChange: (isEmpty) => { empty.hidden = !isEmpty || !more.hidden; } });
   const toggleLike = createLikeToggle({
     client: supabase,
     userId: user.id,
@@ -118,26 +111,33 @@ function createPostsSection(ctx) {
     },
     onError: (err) => handleError(err, 'Could not update your like'),
   });
-  if (own) actions = postActions({ supabase, user, isMock: IS_MOCK, onChanged: posts.replace, onRemoved: posts.remove });
+  if (own) actions = postActions({ supabase, user, isMock: IS_MOCK, onChanged: posts.replace, onRemoved: removePost });
 
-  more.addEventListener('click', async () => {
+  async function loadMore() {
     more.disabled = true;
     try {
       const page = await fetchPosts(profile.user_id, posts.all().at(-1)?.post_id ?? null);
-      posts.add(page);
       more.hidden = page.length < POST_PAGE_SIZE;
+      posts.add(page);
     } catch (err) {
       handleError(err, 'Could not load more posts');
     } finally {
       more.disabled = false;
     }
-  });
+  }
+  more.addEventListener('click', loadMore);
+
+  /** Deleting the last loaded post while older ones exist fetches the next page instead of showing "No posts yet". */
+  function removePost(id) {
+    posts.remove(id);
+    if (posts.all().length === 0 && !more.hidden) loadMore();
+  }
 
   const root = section('posts', 'POSTS', []);
   root.id = 'posts';
   root.append(listEl, empty, more);
   if (own) mountComposer({ supabase, user, isMock: IS_MOCK, list: listEl, onPosted: (post) => posts.add([post], true) });
-  return { root, init: (first) => { posts.add(first); more.hidden = first.length < POST_PAGE_SIZE; } };
+  return { root, init: (first) => { more.hidden = first.length < POST_PAGE_SIZE; posts.add(first); } };
 }
 
 function showPage(ctx) {

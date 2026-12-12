@@ -152,7 +152,7 @@ export function postActions({ supabase, user, onChanged, onRemoved, isMock = fal
     const hidden = [...article.children];
     for (const child of hidden) child.hidden = true;
     const restore = () => { form.remove(); for (const child of hidden) child.hidden = false; };
-    cancel.addEventListener('click', restore);
+    cancel.addEventListener('click', () => { restore(); article.querySelector('.post__edit')?.focus(); });
 
     form.addEventListener('submit', async (e) => {
       e.preventDefault();

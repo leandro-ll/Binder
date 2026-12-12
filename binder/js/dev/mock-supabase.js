@@ -25,6 +25,8 @@ function seedDb() {
   const db = clone(fixtures);
   db.users = fixtures.profiles.map((p) => ({ id: p.user_id, email: p.email, password: DEMO_PASSWORD, confirmed: true }));
   db.seq = {};
+  db.posts = [];
+  db.post_likes = [];
   return db;
 }
 

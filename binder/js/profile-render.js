@@ -10,6 +10,19 @@ export function applyLike(post, liked) {
   return { ...post, liked_by_me: liked, like_count: Math.max(0, post.like_count + delta) };
 }
 
+/** Marks a post's like button busy without disabling it, so keyboard focus survives. */
+export function markLikeBusy(node, busy) {
+  const btn = node?.querySelector('.post__like');
+  if (!btn) return;
+  if (busy) {
+    btn.setAttribute('aria-disabled', 'true');
+    btn.setAttribute('aria-busy', 'true');
+  } else {
+    btn.removeAttribute('aria-disabled');
+    btn.removeAttribute('aria-busy');
+  }
+}
+
 function headerAction(p, opts) {
   if (p.is_me) {
     return el('div', { class: 'profile-head__actions' }, [

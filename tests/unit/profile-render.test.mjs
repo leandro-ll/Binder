@@ -123,3 +123,16 @@ test('post photo is optional and opens through onOpenImage', () => {
   img.click();
   assert.deepEqual(opened, [['https://cdn/p/1.jpg', 'IMG']]);
 });
+
+test('markLikeBusy flags the like button aria-busy/aria-disabled without disabling it', () => {
+  const node = r.renderPost(post(), base);
+  const btn = node.querySelector('.post__like');
+  r.markLikeBusy(node, true);
+  assert.equal(btn.getAttribute('aria-disabled'), 'true');
+  assert.equal(btn.getAttribute('aria-busy'), 'true');
+  assert.equal(btn.disabled, false);
+  r.markLikeBusy(node, false);
+  assert.equal(btn.hasAttribute('aria-disabled'), false);
+  assert.equal(btn.hasAttribute('aria-busy'), false);
+  assert.doesNotThrow(() => r.markLikeBusy(null, true));
+});

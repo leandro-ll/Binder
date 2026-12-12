@@ -386,3 +386,11 @@ test('a demo database saved without posts tables still loads', async () => {
   const ins = await again.from('posts').insert({ user_id: raka.user_id, body: 'ok' }).select().single();
   assert.equal(ins.error, null);
 });
+
+test('a freshly seeded database serves empty posts', async () => {
+  const c = makeClient();
+  await login(c, personA.email);
+  const { data, error } = await c.rpc('get_posts', { p_user: personA.user_id, p_before_id: null, p_limit: 20 });
+  assert.equal(error, null);
+  assert.deepEqual(data, []);
+});

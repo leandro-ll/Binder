@@ -177,3 +177,17 @@ test('delete failure reports an error and keeps the post', async () => {
   assert.deepEqual(removed, []);
   assert.equal(c.calls.some((x) => x[0] === 'remove'), false);
 });
+
+test('edit cancel returns focus to the post Edit button', () => {
+  const post = { post_id: 7, body: 'old', photo_path: null };
+  const a = article(post);
+  const editBtn = document.createElement('button');
+  editBtn.className = 'post__edit';
+  a.appendChild(editBtn);
+  let focused = 0;
+  editBtn.focus = () => { focused += 1; };
+  const act = mod.postActions({ supabase: fakeClient(), user: USER, onChanged() {}, onRemoved() {} });
+  act.onEdit(post, a);
+  [...a.querySelectorAll('button')].find((b) => b.textContent === 'Cancel').click();
+  assert.equal(focused, 1);
+});

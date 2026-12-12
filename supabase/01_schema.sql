@@ -7,7 +7,7 @@ drop function if exists public.handle_new_user() cascade;
 drop function if exists public.guard_auth_email() cascade;
 
 drop table if exists
-  public.messages, public.matches, public.swipes, public.achievements,
+  public.post_likes, public.posts, public.messages, public.matches, public.swipes, public.achievements,
   public.user_competitions, public.competitions, public.user_skills,
   public.profiles, public.skills, public.majors, public.campuses
   cascade;
