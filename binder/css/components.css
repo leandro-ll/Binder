@@ -420,3 +420,7 @@ button.chip { min-height: 44px; cursor: pointer; }
 .aim-toggle.chip--selected { border-color: var(--brand-indigo); }
 [data-theme="dark"] .aim-toggle.chip--selected { border-color: var(--brand-sky); }
 .aim-toggle[aria-busy="true"] { opacity: .7; }
+
+/* ---------- unread dot on the Chats tab icon ---------- */
+.tab { position: relative; }
+.tab .unread-dot { top: -2px; right: calc(50% - 18px); }

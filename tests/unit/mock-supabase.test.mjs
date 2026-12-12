@@ -308,3 +308,13 @@ test('lookups readable without a session, profiles are not', async () => {
   assert.deepEqual((await c.from('competitions').select('*')).data, []);
   assert.deepEqual((await c.from('profiles').select('*')).data, []);
 });
+
+test('rpc has_unread is false and mark_read succeeds in demo mode', async () => {
+  const c = makeClient();
+  await login(c, DEMO_EMAIL);
+  assert.deepEqual(await c.rpc('has_unread'), { data: false, error: null });
+  const marked = await c.rpc('mark_read', { p_match_id: 1 });
+  assert.equal(marked.error, null);
+  const { data } = await c.rpc('get_my_matches');
+  assert.ok(data.every((m) => m.unread === false));
+});

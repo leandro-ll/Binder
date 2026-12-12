@@ -1,4 +1,4 @@
-import { supabase } from '../supabaseClient.js';
+import { supabase, IS_MOCK } from '../supabaseClient.js';
 import { requireSession } from '../auth-guard.js';
 import { el, icon, renderAvatar, handleError, skeleton } from '../ui.js';
 import { renderProfileSheet } from '../card.js';
@@ -97,6 +97,7 @@ async function fetchMessages() {
 }
 
 async function loadOtherRead() {
+  if (IS_MOCK) return; // demo data has no read markers
   const { data, error } = await supabase
     .from('match_reads').select('last_read_message_id').eq('match_id', matchId).eq('user_id', otherId).maybeSingle();
   if (error) {

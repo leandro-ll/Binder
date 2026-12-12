@@ -97,6 +97,7 @@ function myMatches(db, me) {
       created_at: m.created_at,
       other: { user_id: otherId, full_name: other?.full_name ?? '', photo_path: other?.photo_path ?? null },
       last_message: last ? { body: last.body, sent_at: last.sent_at, sender_id: last.sender_id } : null,
+      unread: false,
       activity: last ? last.sent_at : m.created_at,
     };
   });
@@ -125,6 +126,8 @@ export async function callRpc(ctx, name, args = {}) {
       return ok(profile ? buildCandidate(db, profile, me) : null);
     }
     case 'reset_passes': return resetPasses(ctx, db, me);
+    case 'has_unread': return ok(false);
+    case 'mark_read': return ok(null);
     case 'get_my_matches': return myMatches(db, me);
     default: return fail(`mock: unknown rpc "${name}"`);
   }
