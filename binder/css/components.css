@@ -26,6 +26,15 @@
   font-size: 14px; line-height: 1.2; text-decoration: none;
 }
 .tab.is-active { color: var(--color-accent-text); }
+/* Raised "+" create button in the middle of the tab bar. */
+.tab--post { justify-content: center; }
+.tab__fab {
+  display: grid; place-items: center;
+  width: 52px; height: 52px; margin-top: -22px; border-radius: 50%;
+  background: var(--cta-bg); color: var(--cta-text); box-shadow: var(--glow);
+}
+.tab--post:focus-visible { outline: none; }
+.tab--post:focus-visible .tab__fab { outline: 2px solid var(--color-accent-text); outline-offset: 3px; }
 .tab.is-active::after {
   content: ""; width: 6px; height: 6px; border-radius: 50%;
   background: var(--gradient-brand);

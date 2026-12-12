@@ -2,7 +2,7 @@ import { supabase, IS_MOCK } from '../supabaseClient.js';
 import { requireSession } from '../auth-guard.js';
 import { el, icon, renderAvatar, handleError } from '../ui.js';
 import { renderProfileHeader, renderAchievements, renderPost, markLikeBusy } from '../profile-render.js';
-import { parseProfileTarget } from '../lib/profile-url.js';
+import { parseProfileTarget, wantsCompose } from '../lib/profile-url.js';
 import { createPostList } from '../lib/post-list.js';
 import { createLikeToggle } from '../lib/like-toggle.js';
 import { renderEditForm } from './profile-edit.js';
@@ -183,6 +183,30 @@ async function showEdit(ctx) {
   }
 }
 
+/** Scroll to the composer, put the cursor in it, and drop the hash so the Post button works again. */
+function focusComposer() {
+  const textarea = document.querySelector('.post-composer textarea');
+  if (!textarea) return;
+  textarea.scrollIntoView({ block: 'center' });
+  textarea.focus({ preventScroll: true });
+  history.replaceState(null, '', globalThis.location.pathname + globalThis.location.search);
+}
+
+/** The nav bar's Post button links to profile.html#compose; on your own page it only changes the hash. */
+function watchCompose(ctx) {
+  if (wantsCompose(globalThis.location.hash)) focusComposer();
+  globalThis.addEventListener('hashchange', async () => {
+    if (!wantsCompose(globalThis.location.hash)) return;
+    try {
+      // From the edit view the composer isn't on screen: show the page first.
+      if (!document.querySelector('.post-composer')) await loadPage(ctx);
+      focusComposer();
+    } catch (err) {
+      handleError(err, 'Could not open the post box');
+    }
+  });
+}
+
 async function init() {
   try {
     const { user } = await requireSession();
@@ -190,7 +214,8 @@ async function init() {
     markProfileTab(target.own);
     if (!target.valid) return showNotFound();
     const ctx = { user, userId: target.userId };
-    if (!(await loadPage(ctx))) showNotFound();
+    if (!(await loadPage(ctx))) return showNotFound();
+    if (target.own) watchCompose(ctx);
   } catch (err) {
     main.replaceChildren(el('p', { class: 'field__error', attrs: { role: 'alert' }, text: 'Could not load this profile. Refresh to try again.' }));
     handleError(err, 'Could not load this profile');
