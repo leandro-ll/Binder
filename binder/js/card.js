@@ -1,5 +1,6 @@
 import { el, icon, renderAvatar } from './ui.js';
 import { photoUrl, initials } from './lib/photo.js';
+import { profileHref } from './lib/profile-url.js';
 import { batchLabel, availabilityLabel, commitmentLabel } from './lib/format.js';
 
 const AVATAR_SIZE = 120;
@@ -63,6 +64,7 @@ export function renderProfileSheet(p, opts = {}) {
     section('skills', 'SKILLS', chipRow((p.skills ?? []).map((s) => chip(s.name)))),
     section('aiming', 'AIMING FOR', chipRow((p.competitions ?? []).map((c) => chip(c.name, 'trophy')))),
     section('achievements', 'ACHIEVEMENTS', achievements.length ? [el('ul', { class: 'achievement-list' }, achievements.map(achievementItem))] : []),
+    !opts.own && el('a', { class: 'btn', text: 'View full profile', attrs: { href: profileHref(p.user_id) } }),
   ]);
   return root;
 }

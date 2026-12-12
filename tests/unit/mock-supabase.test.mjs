@@ -318,3 +318,71 @@ test('rpc has_unread is false and mark_read succeeds in demo mode', async () => 
   const { data } = await c.rpc('get_my_matches');
   assert.ok(data.every((m) => m.unread === false));
 });
+
+test('get_profile_page returns is_me, match_id and achievement photo_paths', async () => {
+  const c = makeClient();
+  await login(c, DEMO_EMAIL);
+  const own = await c.rpc('get_profile_page', { p_user: raka.user_id });
+  assert.equal(own.data.is_me, true);
+  assert.ok(own.data.achievements.every((a) => Array.isArray(a.photo_paths)));
+  const other = await c.rpc('get_profile_page', { p_user: partnerId });
+  assert.equal(other.data.is_me, false);
+  assert.equal(other.data.match_id, matchedWithRaka.match_id);
+  const none = await c.rpc('get_profile_page', { p_user: personA.user_id });
+  assert.equal(none.data.match_id, null);
+  const missing = await c.rpc('get_profile_page', { p_user: 'nobody' });
+  assert.equal(missing.data, null);
+});
+
+test('posts: insert, list, like, edit and delete', async () => {
+  const c = makeClient();
+  await login(c, DEMO_EMAIL);
+  const { data: post, error } = await c.from('posts').insert({ user_id: raka.user_id, body: 'hello' }).select().single();
+  assert.equal(error, null);
+  assert.equal(post.edited_at, null);
+  const list = await c.rpc('get_posts', { p_user: raka.user_id });
+  assert.equal(list.data.length, 1);
+  assert.equal(list.data[0].like_count, 0);
+  assert.equal(list.data[0].edited, false);
+  const like = { post_id: post.post_id, user_id: raka.user_id };
+  assert.equal((await c.from('post_likes').insert(like)).error, null);
+  assert.equal((await c.from('post_likes').insert(like)).error.code, '23505');
+  const liked = await c.rpc('get_posts', { p_user: raka.user_id });
+  assert.equal(liked.data[0].like_count, 1);
+  assert.equal(liked.data[0].liked_by_me, true);
+  const { data: edited } = await c.from('posts').update({ body: 'changed' }).eq('post_id', post.post_id).select().single();
+  assert.ok(edited.edited_at);
+  await c.from('post_likes').delete().match(like);
+  assert.equal((await c.rpc('get_posts', { p_user: raka.user_id })).data[0].like_count, 0);
+  await c.from('posts').delete().eq('post_id', post.post_id);
+  assert.equal((await c.rpc('get_posts', { p_user: raka.user_id })).data.length, 0);
+});
+
+test('get_posts pages newest first and cannot write as someone else', async () => {
+  const c = makeClient();
+  await login(c, DEMO_EMAIL);
+  for (const body of ['one', 'two', 'three']) await c.from('posts').insert({ user_id: raka.user_id, body });
+  const all = await c.rpc('get_posts', { p_user: raka.user_id });
+  assert.deepEqual(all.data.map((p) => p.body), ['three', 'two', 'one']);
+  const older = await c.rpc('get_posts', { p_user: raka.user_id, p_before_id: all.data[0].post_id, p_limit: 1 });
+  assert.deepEqual(older.data.map((p) => p.body), ['two']);
+  const forged = await c.from('posts').insert({ user_id: partnerId, body: 'x' });
+  assert.equal(forged.error.code, '42501');
+  assert.deepEqual((await c.rpc('get_posts', { p_user: 'nobody' })).data, []);
+});
+
+test('a demo database saved without posts tables still loads', async () => {
+  const storage = memoryStorage();
+  const first = createMockClient({ storage, delayMs: 0, broadcast: false, autoReplyMs: 0 });
+  await login(first, DEMO_EMAIL);
+  const key = 'binder-mock-db-v2';
+  const old = JSON.parse(storage.getItem(key));
+  delete old.posts;
+  delete old.post_likes;
+  storage.setItem(key, JSON.stringify(old));
+  const again = createMockClient({ storage, delayMs: 0, broadcast: false, autoReplyMs: 0 });
+  const res = await again.rpc('get_posts', { p_user: raka.user_id });
+  assert.deepEqual(res.data, []);
+  const ins = await again.from('posts').insert({ user_id: raka.user_id, body: 'ok' }).select().single();
+  assert.equal(ins.error, null);
+});

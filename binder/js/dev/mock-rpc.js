@@ -105,6 +105,39 @@ function myMatches(db, me) {
   return ok(rows.map(({ activity, ...rest }) => rest));
 }
 
+function getProfilePage(db, me, userId) {
+  const profile = db.profiles.find((p) => p.user_id === userId);
+  if (!profile) return ok(null);
+  const [a, b] = [me, userId].sort();
+  const match = db.matches.find((m) => m.user1_id === a && m.user2_id === b);
+  const candidate = buildCandidate(db, profile, me);
+  const achievements = db.achievements
+    .filter((x) => x.user_id === userId)
+    .map((x) => ({ achievement_id: x.achievement_id, title: x.title, year: x.year, result: x.result, photo_paths: x.photo_paths ?? [] }));
+  return ok({ ...candidate, achievements, is_me: userId === me, match_id: match?.match_id ?? null });
+}
+
+function getPosts(db, me, args) {
+  const asked = Number(args.p_limit ?? DEFAULT_LIMIT);
+  const limit = Math.min(MAX_LIMIT, Math.max(1, Number.isFinite(asked) ? asked : DEFAULT_LIMIT));
+  const before = args.p_before_id == null ? null : Number(args.p_before_id);
+  const rows = db.posts
+    .filter((p) => p.user_id === args.p_user && (before == null || p.post_id < before))
+    .sort((x, y) => y.post_id - x.post_id)
+    .slice(0, limit)
+    .map((p) => ({
+      post_id: p.post_id,
+      user_id: p.user_id,
+      body: p.body,
+      photo_path: p.photo_path ?? null,
+      created_at: p.created_at,
+      edited: p.edited_at != null,
+      like_count: db.post_likes.filter((l) => l.post_id === p.post_id).length,
+      liked_by_me: db.post_likes.some((l) => l.post_id === p.post_id && l.user_id === me),
+    }));
+  return ok(rows);
+}
+
 function resetPasses(ctx, db, me) {
   const before = db.swipes.length;
   db.swipes = db.swipes.filter((s) => !(s.swiper_id === me && !s.is_like));
@@ -125,6 +158,8 @@ export async function callRpc(ctx, name, args = {}) {
       const profile = db.profiles.find((p) => p.user_id === args.p_user);
       return ok(profile ? buildCandidate(db, profile, me) : null);
     }
+    case 'get_profile_page': return getProfilePage(db, me, args.p_user);
+    case 'get_posts': return getPosts(db, me, args);
     case 'reset_passes': return resetPasses(ctx, db, me);
     case 'has_unread': return ok(false);
     case 'mark_read': return ok(null);

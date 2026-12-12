@@ -39,7 +39,7 @@ export function createMockClient(opts = {}) {
 
   const load = () => {
     const raw = storage.getItem(DB_KEY);
-    if (raw) return JSON.parse(raw);
+    if (raw) return { posts: [], post_likes: [], ...JSON.parse(raw) };
     const db = seedDb();
     storage.setItem(DB_KEY, JSON.stringify(db));
     return db;
@@ -83,7 +83,7 @@ export function createMockClient(opts = {}) {
   };
 
   const nextId = (db, table) => {
-    const pk = { matches: 'match_id', messages: 'message_id', achievements: 'achievement_id' }[table] ?? `${table}_id`;
+    const pk = { matches: 'match_id', messages: 'message_id', achievements: 'achievement_id', posts: 'post_id' }[table] ?? `${table}_id`;
     const current = db.seq[table] ?? Math.max(0, ...db[table].map((r) => r[pk] ?? 0));
     db.seq[table] = current + 1;
     return db.seq[table];

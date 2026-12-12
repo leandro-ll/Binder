@@ -1,11 +1,10 @@
 import { supabase, IS_MOCK } from '../supabaseClient.js';
 import { requireSession } from '../auth-guard.js';
 import { el, icon, renderAvatar, handleError, skeleton } from '../ui.js';
-import { renderProfileSheet } from '../card.js';
 import { renderMessages, showSeen } from '../chat-render.js';
 import { validateMessage } from '../lib/validation.js';
 import { setFieldError } from '../forms.js';
-import { openSheet, closeSheet } from '../motion.js';
+import { profileHref } from '../lib/profile-url.js';
 import { isNearBottom, mergeMessages, seenMessageId } from '../lib/chat-state.js';
 import { playSound, unlockSoundOnGesture } from '../lib/sound.js';
 
@@ -27,7 +26,7 @@ let markReadFailing = false;
 function showNotFound() {
   $('messages').hidden = true;
   $('composer').hidden = true;
-  $('chat-info').hidden = true;
+  $('chat-profile').removeAttribute('href');
   $('chat-name').textContent = 'Chat';
   const state = $('state');
   state.hidden = false;
@@ -80,12 +79,7 @@ async function loadHeader(match) {
   if (error || !data) throw error ?? new Error('profile unavailable');
   $('chat-avatar').replaceChildren(renderAvatar(data, 40, getPublicUrl));
   $('chat-name').textContent = data.full_name;
-  const info = $('chat-info');
-  info.hidden = false;
-  info.addEventListener('click', () => {
-    $('profile-body').replaceChildren(renderProfileSheet(data, { getPublicUrl }));
-    openSheet($('profile-sheet'), info);
-  });
+  $('chat-profile').href = profileHref(otherId);
 }
 
 /** The latest messages, oldest first. Asks for newest first so a long chat never loses its recent end. */
@@ -210,7 +204,6 @@ function wireStaticUi() {
   unlockSoundOnGesture();
   $('composer').addEventListener('submit', onSend);
   $('message').addEventListener('input', () => setFieldError('message', null));
-  $('profile-close').addEventListener('click', () => closeSheet());
 }
 
 async function init() {

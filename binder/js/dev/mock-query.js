@@ -7,9 +7,11 @@ export const TABLES = {
   user_skills: { pk: null, cols: ['user_id', 'skill_id'], unique: ['user_id', 'skill_id'] },
   competitions: { pk: 'competition_id', cols: ['competition_id', 'name', 'organizer', 'category', 'description', 'registration_deadline', 'event_date', 'max_team_size', 'link'] },
   user_competitions: { pk: null, cols: ['user_id', 'competition_id', 'joined_at'], unique: ['user_id', 'competition_id'], stamp: 'joined_at' },
-  achievements: { pk: 'achievement_id', cols: ['achievement_id', 'user_id', 'title', 'year', 'result'] },
+  achievements: { pk: 'achievement_id', cols: ['achievement_id', 'user_id', 'title', 'year', 'result', 'photo_paths'] },
   swipes: { pk: null, cols: ['swiper_id', 'swiped_id', 'is_like', 'created_at'] },
   matches: { pk: 'match_id', cols: ['match_id', 'user1_id', 'user2_id', 'created_at'], stamp: 'created_at' },
+  posts: { pk: 'post_id', cols: ['post_id', 'user_id', 'body', 'photo_path', 'created_at', 'edited_at'], stamp: 'created_at' },
+  post_likes: { pk: null, cols: ['post_id', 'user_id', 'created_at'], unique: ['post_id', 'user_id'], stamp: 'created_at' },
   messages: { pk: 'message_id', cols: ['message_id', 'match_id', 'sender_id', 'body', 'sent_at'], stamp: 'sent_at' },
 };
 const EMBEDS = {
@@ -17,11 +19,11 @@ const EMBEDS = {
   user_skills: { skills: 'skill_id' },
   user_competitions: { competitions: 'competition_id' },
 };
-const OWN_WRITE = { user_skills: 'user_id', user_competitions: 'user_id', achievements: 'user_id', profiles: 'user_id' };
+const OWN_WRITE = { user_skills: 'user_id', user_competitions: 'user_id', achievements: 'user_id', profiles: 'user_id', posts: 'user_id', post_likes: 'user_id' };
 const OWN_READ = { swipes: 'swiper_id' };
 
 const PUBLIC_LOOKUPS = ['campuses', 'majors', 'skills'];
-const NUMERIC_COLS = ['match_id', 'message_id', 'achievement_id', 'campus_id', 'major_id', 'skill_id', 'competition_id', 'year', 'batch_year', 'max_team_size'];
+const NUMERIC_COLS = ['post_id', 'match_id', 'message_id', 'achievement_id', 'campus_id', 'major_id', 'skill_id', 'competition_id', 'year', 'batch_year', 'max_team_size'];
 const same = (a, b) => String(a) === String(b);
 
 function coerceNumbers(row) {
@@ -103,6 +105,12 @@ function validate(table, row, op) {
   if (table === 'achievements' && (op === 'insert' || 'year' in row) && (row.year < 2010 || row.year > 2035)) {
     return { code: '23514', message: 'new row for relation "achievements" violates check constraint "achievements_year_check"' };
   }
+  if (table === 'posts' && (op === 'insert' || 'body' in row)) {
+    const body = String(row.body ?? '');
+    if (body.trim() === '' || body.length > MAX_BODY) {
+      return { code: '23514', message: 'new row for relation "posts" violates check constraint "posts_body_len_chk"' };
+    }
+  }
   if (table === 'messages' && op === 'insert') {
     const len = row.body.length;
     if (len < 1 || len > MAX_BODY) {
@@ -135,6 +143,7 @@ export class MockQuery {
   insert(rows) { return this.#write('insert', rows); }
   update(patch) { return this.#write('update', patch); }
   delete() { return this.#write('delete', null); }
+  match(obj) { return this.#filter((r) => Object.entries(obj).every(([k, v]) => same(r[k], v))); }
   eq(col, v) { return this.#filter((r) => same(r[col], v)); }
   neq(col, v) { return this.#filter((r) => !same(r[col], v)); }
   in(col, arr) { return this.#filter((r) => arr.some((v) => same(v, r[col]))); }
@@ -208,6 +217,7 @@ export class MockQuery {
     const targets = this.#matching(db).filter((r) => r[own] === uid);
     if (this.op === 'update') return this.#update(db, targets);
     db[this.table] = db[this.table].filter((r) => !targets.includes(r));
+    if (this.table === 'posts') db.post_likes = db.post_likes.filter((l) => !targets.some((t) => t.post_id === l.post_id));
     this.ctx.save(db);
     return this.#returnRows(db, targets);
   }
@@ -217,7 +227,8 @@ export class MockQuery {
     if (this.table === 'profiles' && ('user_id' in patch || 'email' in patch)) return fail(RLS_ERROR);
     const invalid = validate(this.table, patch, 'update');
     if (invalid) return fail(invalid);
-    const updated = targets.map((r) => Object.assign(r, patch));
+    const changed = (r) => this.table === 'posts' && ['body', 'photo_path'].some((k) => k in patch && patch[k] !== r[k]);
+    const updated = targets.map((r) => Object.assign(r, patch, changed(r) && { edited_at: this.ctx.now().toISOString() }));
     this.ctx.save(db);
     return this.#returnRows(db, updated);
   }
@@ -240,6 +251,8 @@ export class MockQuery {
       if (def.unique && db[this.table].some((r) => def.unique.every((k) => r[k] === row[k]))) {
         return fail({ code: '23505', message: 'duplicate key value violates unique constraint' });
       }
+      if (this.table === 'posts') Object.assign(row, { photo_path: row.photo_path ?? null, edited_at: null });
+      if (this.table === 'achievements') row.photo_paths = row.photo_paths ?? [];
       if (def.pk) row[def.pk] = this.ctx.nextId(db, this.table);
       if (def.stamp) row[def.stamp] = this.ctx.now().toISOString();
       db[this.table].push(row);

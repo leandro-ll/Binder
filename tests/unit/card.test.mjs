@@ -96,3 +96,14 @@ test('renderCard photo reserves its size and lazy-loads only when asked', () => 
   assert.equal(top.hasAttribute('loading'), false);
   assert.equal(peek.getAttribute('loading'), 'lazy');
 });
+
+test('renderProfileSheet links to the full profile for someone else', () => {
+  const node = card.renderProfileSheet(candidate({ user_id: 'abc' }));
+  const link = [...node.querySelectorAll('a.btn')].find((a) => a.textContent === 'View full profile');
+  assert.equal(link.getAttribute('href'), 'profile.html?user=abc');
+});
+
+test('renderProfileSheet has no full-profile link for the own sheet', () => {
+  const node = card.renderProfileSheet(candidate(), { own: true });
+  assert.equal(node.textContent.includes('View full profile'), false);
+});
