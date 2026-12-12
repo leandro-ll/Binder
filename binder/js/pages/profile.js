@@ -3,7 +3,7 @@ import { requireSession } from '../auth-guard.js';
 import { el, icon, renderAvatar, handleError } from '../ui.js';
 import { renderProfileHeader, renderAchievements, renderPost } from '../profile-render.js';
 import { parseProfileTarget } from '../lib/profile-url.js';
-import { appendPostPage } from '../lib/post-page.js';
+import { createPostList } from '../lib/post-list.js';
 import { createLikeToggle } from '../lib/like-toggle.js';
 import { renderEditForm } from './profile-edit.js';
 import { openSettings } from './profile-settings.js';
@@ -82,56 +82,49 @@ function achievementsSection(profile) {
   return section('achievements', 'ACHIEVEMENTS', [body]);
 }
 
-/** Renders the posts section and owns its list state (load more, like toggles). */
+/** Renders the posts section; the post list owns state and DOM together. */
 function createPostsSection(ctx) {
   const { user, profile } = ctx;
   const own = profile.is_me;
-  const list = el('div', { class: 'posts__list', attrs: { id: 'post-list' } });
+  const listEl = el('div', { class: 'posts__list', attrs: { id: 'post-list' } });
   const more = el('button', { class: 'btn btn--secondary posts__more', text: 'Load older posts', attrs: { id: 'posts-more', type: 'button' } });
   const empty = el('p', { class: 'text-muted', text: 'No posts yet', attrs: { hidden: '' } });
-  let posts = [];
+  const pendingLikes = new Set();
+  let actions = {};
 
-  const refreshEmpty = () => { empty.hidden = posts.length > 0; };
-  const actions = own ? postActions({
-    supabase, user,
-    onChanged: (post) => { posts = posts.map((p) => (p.post_id === post.post_id ? post : p)); },
-    onRemoved: (post) => { posts = posts.filter((p) => p.post_id !== post.post_id); refreshEmpty(); },
-  }) : {};
+  function build(post) {
+    const node = renderPost(post, { own, getMediaUrl, onLike: (p) => toggleLike(p.post_id), onOpenImage: openImage, onEdit: actions.onEdit, onDelete: actions.onDelete });
+    if (pendingLikes.has(post.post_id)) markLikeBusy(node, true);
+    return node;
+  }
 
+  const posts = createPostList({ list: listEl, build, onEmptyChange: (isEmpty) => { empty.hidden = !isEmpty; } });
+  const markLikeBusy = (node, busy) => {
+    const btn = node?.querySelector('.post__like');
+    if (!btn) return;
+    btn.disabled = busy;
+    if (busy) btn.setAttribute('aria-busy', 'true');
+    else btn.removeAttribute('aria-busy');
+  };
   const toggleLike = createLikeToggle({
     client: supabase,
     userId: user.id,
-    onChange: (post) => { posts = posts.map((p) => (p.post_id === post.post_id ? post : p)); replaceNode(post); },
+    getPost: posts.get,
+    onChange: posts.replace,
+    onPending: (id, busy) => {
+      if (busy) pendingLikes.add(id);
+      else pendingLikes.delete(id);
+      markLikeBusy(listEl.querySelector(`[data-post-id="${id}"]`), busy);
+    },
     onError: (err) => handleError(err, 'Could not update your like'),
   });
-
-  function build(post) {
-    return renderPost(post, { own, getMediaUrl, onLike: toggleLike, onOpenImage: openImage, onEdit: actions.onEdit, onDelete: actions.onDelete });
-  }
-
-  function replaceNode(post) {
-    const old = list.querySelector(`[data-post-id="${post.post_id}"]`);
-    if (!old) return;
-    const next = build(post);
-    const hadFocus = old.contains(document.activeElement);
-    old.replaceWith(next);
-    if (hadFocus) next.querySelector('.post__like')?.focus();
-  }
-
-  function addPage(page, prepend = false) {
-    posts = prepend ? [...page, ...posts] : appendPostPage(posts, page);
-    const nodes = page.map(build);
-    if (prepend) list.prepend(...nodes);
-    else list.append(...nodes);
-    refreshEmpty();
-  }
+  if (own) actions = postActions({ supabase, user, onChanged: posts.replace, onRemoved: posts.remove });
 
   more.addEventListener('click', async () => {
     more.disabled = true;
     try {
-      const page = await fetchPosts(profile.user_id, posts.at(-1)?.post_id ?? null);
-      const known = new Set(posts.map((p) => p.post_id));
-      addPage(page.filter((p) => !known.has(p.post_id)));
+      const page = await fetchPosts(profile.user_id, posts.all().at(-1)?.post_id ?? null);
+      posts.add(page);
       more.hidden = page.length < POST_PAGE_SIZE;
     } catch (err) {
       handleError(err, 'Could not load more posts');
@@ -142,9 +135,9 @@ function createPostsSection(ctx) {
 
   const root = section('posts', 'POSTS', []);
   root.id = 'posts';
-  root.append(list, empty, more);
-  if (own) mountComposer({ supabase, user, list, onPosted: (post) => addPage([post], true) });
-  return { root, init: (first) => { addPage(first); more.hidden = first.length < POST_PAGE_SIZE; } };
+  root.append(listEl, empty, more);
+  if (own) mountComposer({ supabase, user, list: listEl, onPosted: (post) => posts.add([post], true) });
+  return { root, init: (first) => { posts.add(first); more.hidden = first.length < POST_PAGE_SIZE; } };
 }
 
 function showPage(ctx) {
