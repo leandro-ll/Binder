@@ -8,6 +8,7 @@ before(async () => {
   const { window, document } = parseHTML('<!doctype html><html><body></body></html>');
   globalThis.window = window;
   globalThis.document = document;
+  globalThis.CustomEvent = window.CustomEvent;
   ({ setTabDot, startUnreadBadge } = await import('../../binder/js/unread-badge.js'));
 });
 
@@ -100,4 +101,30 @@ test('pageshow with persisted re-subscribes and re-checks', async () => {
   assert.equal(client.calls.channels, 2);
   assert.equal(client.calls.rpc, 2);
   assert.equal(tab.querySelectorAll('.unread-dot').length, 1);
+});
+
+test('a successful check dispatches unread-changed with the boolean', async () => {
+  withChatsTab();
+  const seen = [];
+  const listener = (e) => seen.push(e.detail.unread);
+  document.addEventListener('unread-changed', listener);
+  try {
+    await startUnreadBadge(fakeClient([success(true)]));
+    assert.deepEqual(seen, [true]);
+  } finally {
+    document.removeEventListener('unread-changed', listener);
+  }
+});
+
+test('a failed check does not dispatch unread-changed', async () => {
+  withChatsTab();
+  let fired = 0;
+  const listener = () => { fired += 1; };
+  document.addEventListener('unread-changed', listener);
+  try {
+    await startUnreadBadge(fakeClient([failure]));
+    assert.equal(fired, 0);
+  } finally {
+    document.removeEventListener('unread-changed', listener);
+  }
 });

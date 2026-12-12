@@ -22,18 +22,39 @@ const VIEWS = {
   },
 };
 
-async function init() {
-  const { user } = await requireSession();
-  content.replaceChildren(skeleton());
+let user = null;
+let generation = 0;
+
+/** Fetches and renders the list. Safe to call repeatedly: the newest call wins, DOM is replaced not appended. */
+async function load() {
+  const mine = ++generation;
+  const firstRender = content.childElementCount === 0 || content.querySelector('.skeleton') !== null;
+  if (firstRender) content.replaceChildren(skeleton());
   const { data, error } = await supabase.rpc('get_my_matches');
+  if (mine !== generation) return;
   if (error) {
-    content.replaceChildren(renderEmptyState('info', LOAD_ERROR, 'Check your connection and reload.'));
+    if (firstRender) content.replaceChildren(renderEmptyState('info', LOAD_ERROR, 'Check your connection and reload.'));
     handleError(error, LOAD_ERROR);
     return;
   }
   const matches = data ?? [];
   const view = VIEWS[document.getElementById('main').dataset.view];
   content.replaceChildren(matches.length ? view(matches, user.id) : noMatches());
+}
+
+const reload = () => load().catch((e) => handleError(e, LOAD_ERROR));
+
+async function init() {
+  ({ user } = await requireSession());
+  // Listeners are added once, here, so reloads never stack them.
+  document.addEventListener('visibilitychange', () => {
+    if (document.visibilityState === 'visible') reload();
+  });
+  globalThis.addEventListener('pageshow', (event) => {
+    if (event.persisted) reload();
+  });
+  document.addEventListener('unread-changed', reload);
+  await load();
 }
 
 init().catch((e) => handleError(e, LOAD_ERROR));

@@ -104,7 +104,7 @@ async function loadOtherRead() {
     handleError(error, 'Could not load read status');
     return;
   }
-  otherReadId = data ? Number(data.last_read_message_id) : null;
+  if (data) otherReadId = Math.max(otherReadId ?? 0, Number(data.last_read_message_id));
   refreshSeen();
 }
 
@@ -136,7 +136,7 @@ async function loadHistory() {
 /** Catches up on anything missed while not subscribed (merge dedupes by message_id). */
 async function syncMissed() {
   try {
-    appendMessages(await fetchMessages());
+    if (appendMessages(await fetchMessages()) > 0) markRead();
   } catch (e) {
     handleError(e, 'Could not refresh messages');
   }
@@ -158,7 +158,7 @@ function subscribe() {
     })
     .on('postgres_changes', { event: '*', schema: 'public', table: 'match_reads', filter: `match_id=eq.${matchId}` }, (payload) => {
       if (payload.new?.user_id !== otherId) return;
-      otherReadId = Number(payload.new.last_read_message_id);
+      otherReadId = Math.max(otherReadId ?? 0, Number(payload.new.last_read_message_id));
       refreshSeen();
     })
     .subscribe((status) => {

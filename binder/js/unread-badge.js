@@ -31,7 +31,9 @@ export async function startUnreadBadge(supabase) {
     const { data, error } = await supabase.rpc('has_unread');
     if (!error) {
       failing = false;
-      setTabDot(tab, data === true);
+      const unread = data === true;
+      setTabDot(tab, unread);
+      document.dispatchEvent(new CustomEvent('unread-changed', { detail: { unread } }));
       return;
     }
     if (failing) return;

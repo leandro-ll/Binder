@@ -53,12 +53,17 @@ begin
     return null;
   end if;
 
+  -- Only writes when the marker actually advances, so reopening a chat causes no WAL or realtime event.
   insert into public.match_reads as r (match_id, user_id, last_read_message_id)
   values (p_match_id, v_me, v_newest)
   on conflict (match_id, user_id) do update
-    set last_read_message_id = greatest(r.last_read_message_id, excluded.last_read_message_id),
+    set last_read_message_id = excluded.last_read_message_id,
         updated_at = now()
-  returning r.last_read_message_id into v_marker;
+    where excluded.last_read_message_id > r.last_read_message_id;
+
+  select r.last_read_message_id into v_marker
+  from public.match_reads r
+  where r.match_id = p_match_id and r.user_id = v_me;
   return v_marker;
 end;
 $$;
@@ -132,6 +137,9 @@ grant execute on function
 to authenticated;
 
 -- ---------------------------------------------------------------- realtime
+-- Realtime DELETE events are not RLS-filtered: a cascade delete of a match_reads row exposes
+-- (match_id, user_id) to subscribers. Accepted: rows are only deleted on account deletion, and
+-- this reveals pair membership, not read state.
 do $$
 begin
   if not exists (

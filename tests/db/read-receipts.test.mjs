@@ -64,6 +64,18 @@ test('mark_read never moves the marker backwards', () => withTx(async (tx) => {
   assert.equal(Number(row.last_read_message_id), last + 1000);
 }));
 
+test('mark_read does not rewrite an unchanged marker', () => withTx(async (tx) => {
+  const { a, b, matchId } = await setup(tx);
+  const last = await say(tx, matchId, b, 'hi');
+  await markRead(tx, a, matchId);
+  // now() is constant inside a transaction, so age the row to make a rewrite visible.
+  await tx`update public.match_reads set updated_at = '2020-01-01' where user_id = ${a}`;
+  const second = await markRead(tx, a, matchId);
+  assert.equal(String(second), String(last));
+  const [row] = await tx`select updated_at from public.match_reads where user_id = ${a}`;
+  assert.equal(row.updated_at.toISOString(), '2020-01-01T00:00:00.000Z');
+}));
+
 test('mark_read on an empty chat stores nothing', () => withTx(async (tx) => {
   const { a, matchId } = await setup(tx);
   assert.equal(await markRead(tx, a, matchId), null);
