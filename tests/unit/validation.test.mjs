@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {
   MAX_PHOTO_BYTES, ALLOWED_PHOTO_TYPES, isBinusEmail, validateRegistration,
-  validateMessage, validatePhoto, validateBio,
+  validateMessage, validatePhoto, validateBio, validatePostBody,
 } from '../../binder/js/lib/validation.js';
 
 test('constants', () => {
@@ -47,4 +47,12 @@ test('validatePhoto', () => {
 test('validateBio', () => {
   assert.equal(validateBio('a'.repeat(301)), 'Bio must be 300 characters or fewer');
   assert.equal(validateBio('a'.repeat(300)), null);
+});
+
+test('validatePostBody', () => {
+  assert.equal(validatePostBody('   '), 'Write something first');
+  assert.equal(validatePostBody(undefined), 'Write something first');
+  assert.equal(validatePostBody('x'.repeat(1001)), 'Keep it under 1000 characters');
+  assert.equal(validatePostBody(`  ${'x'.repeat(1000)}  `), null);
+  assert.equal(validatePostBody('hello'), null);
 });

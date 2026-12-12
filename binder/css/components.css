@@ -424,3 +424,29 @@ button.chip { min-height: 44px; cursor: pointer; }
 /* ---------- unread dot on the Chats tab icon ---------- */
 .tab { position: relative; }
 .tab .unread-dot { top: -2px; right: calc(50% - 18px); }
+
+/* ---------- profile page header, achievements pictures, posts ---------- */
+.profile-head { display: flex; align-items: center; flex-wrap: wrap; gap: var(--space-4); }
+.profile-head .avatar { border-radius: var(--radius-lg); flex: none; }
+.profile-head__id { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: var(--space-2); }
+.profile-head__name { font-size: 24px; overflow-wrap: anywhere; }
+.profile-head__meta { font-size: 17px; overflow-wrap: anywhere; }
+.profile-head__actions { display: flex; align-items: center; gap: var(--space-2); }
+.profile-head__edit, .profile-head__message { min-height: 44px; font-size: 17px; }
+.profile-head .profile-sheet__badges .badge--avail { background: var(--brand-indigo); }
+
+.achievement--rich { align-items: flex-start; }
+.achievement__thumbs { display: flex; gap: var(--space-2); margin-top: var(--space-2); }
+.achievement__thumb-btn { padding: 0; border: 0; background: none; border-radius: var(--radius-md); cursor: pointer; min-width: 44px; min-height: 44px; }
+.achievement__thumb { width: 64px; height: 64px; object-fit: cover; border-radius: var(--radius-md); display: block; }
+
+.post { display: flex; flex-direction: column; gap: var(--space-2); padding: var(--space-4); background: var(--color-surface); border: 1px solid var(--color-border); border-radius: var(--radius-lg); }
+.post__meta { display: flex; gap: var(--space-2); align-items: baseline; }
+.post__body { white-space: pre-wrap; overflow-wrap: anywhere; }
+.post__photo { width: 100%; max-height: 420px; object-fit: cover; border-radius: var(--radius-md); cursor: zoom-in; }
+.post__actions { display: flex; align-items: center; gap: var(--space-2); }
+.post__actions .btn { min-height: 44px; font-size: 17px; }
+.post__like { display: inline-flex; align-items: center; gap: 6px; min-height: 44px; padding: 0 var(--space-3); border-radius: var(--radius-full); background: transparent; color: var(--color-muted); border: 1px solid var(--color-border); cursor: pointer; margin-right: auto; }
+.post__like .icon { width: 20px; height: 20px; }
+.post__like[aria-pressed="true"] { color: var(--color-accent-text); border-color: currentColor; }
+.post__like[aria-pressed="true"] .icon { fill: currentColor; }

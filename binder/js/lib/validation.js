@@ -44,3 +44,12 @@ export function validateBio(bio) {
   if (typeof bio === 'string' && bio.length > MAX_BIO_LENGTH) return 'Bio must be 300 characters or fewer';
   return null;
 }
+
+const MAX_POST_LENGTH = 1000;
+
+export function validatePostBody(body) {
+  const text = typeof body === 'string' ? body.trim() : '';
+  if (text === '') return 'Write something first';
+  if (text.length > MAX_POST_LENGTH) return 'Keep it under 1000 characters';
+  return null;
+}
