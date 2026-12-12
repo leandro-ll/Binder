@@ -31,7 +31,7 @@ function headerAction(p, opts) {
     ]);
   }
   if (p.match_id != null) {
-    return el('a', { class: 'btn profile-head__message', text: 'Message', attrs: { href: `chat.html?match=${p.match_id}` } });
+    return el('a', { class: 'btn btn--primary profile-head__message', text: 'Message', attrs: { href: `chat.html?match=${p.match_id}` } });
   }
   return null;
 }

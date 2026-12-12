@@ -439,9 +439,12 @@ button.chip { min-height: 44px; cursor: pointer; }
 .profile-head { display: flex; align-items: center; flex-wrap: wrap; gap: var(--space-4); }
 .profile-head .avatar { border-radius: var(--radius-lg); flex: none; }
 .profile-head__id { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: var(--space-2); }
-.profile-head__name { font-size: 24px; overflow-wrap: anywhere; }
-.profile-head__meta { font-size: 17px; overflow-wrap: anywhere; }
-.profile-head__actions { display: flex; align-items: center; gap: var(--space-2); }
+.profile-head__name { font-size: 24px; overflow-wrap: break-word; }
+.profile-head__meta { font-size: 17px; overflow-wrap: break-word; }
+/* Own row under avatar + name, so the buttons never squeeze the name. */
+.profile-head__actions { flex-basis: 100%; display: flex; align-items: center; gap: var(--space-2); }
+.profile-head__actions .profile-head__edit { flex: 1; }
+.profile-head > .profile-head__message { flex-basis: 100%; }
 .profile-head__edit, .profile-head__message { min-height: 44px; font-size: 17px; }
 .profile-head .profile-sheet__badges .badge--avail { background: var(--brand-indigo); }
 
