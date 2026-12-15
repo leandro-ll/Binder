@@ -24,7 +24,7 @@ body, .app-frame, .tabbar, .btn, .chip, .field input, .field textarea, .field se
 .swipe-card__stamp {
   position: absolute; top: 28px; z-index: 2; opacity: 0; pointer-events: none;
   padding: 4px 14px; border-radius: var(--radius-sm); border: 3px solid var(--ink);
-  font-family: var(--font-display); font-size: 28px; line-height: 1.2; color: var(--ink);
+  font-family: var(--font-display); font-weight: 600; font-size: 28px; line-height: 1.2; color: var(--ink);
 }
 .swipe-card__stamp--like { left: 22px; transform: rotate(-12deg); background: var(--brand-sky); }
 .swipe-card__stamp--nope { right: 22px; transform: rotate(12deg); background: var(--brand-cream); }

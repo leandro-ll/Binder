@@ -6,9 +6,12 @@
   --brand-orange: #FF7F3E;
   --ink:          #1E1848;
 
-  --font-display: 'Chango', 'Rubik', system-ui, sans-serif;
-  --font-accent:  'Bubblegum Sans', 'Rubik', system-ui, sans-serif;
-  --font-body:    'Bubblegum Sans', 'Rubik', system-ui, sans-serif;
+  /* Clean sans headings + iPhone-style text, same on every device.
+     Jost stands in for Futura and Inter for SF Pro
+     (both loaded from Google Fonts in each page; Apple's fonts cannot be web-embedded). */
+  --font-display: 'Jost', Futura, 'Avenir Next', system-ui, sans-serif;
+  --font-accent:  'Inter', -apple-system, BlinkMacSystemFont, system-ui, sans-serif;
+  --font-body:    'Inter', -apple-system, BlinkMacSystemFont, system-ui, sans-serif;
 
   --space-1: 4px;  --space-2: 8px;  --space-3: 12px; --space-4: 16px;
   --space-5: 24px; --space-6: 32px; --space-7: 48px;
