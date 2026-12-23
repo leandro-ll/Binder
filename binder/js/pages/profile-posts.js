@@ -1,18 +1,16 @@
 // Composer and edit/delete handlers for the signed-in user's own posts.
 //
 // Contract:
-//   mountComposer({ supabase, user, container, onPosted(post), isMock }) -> form   (used by post.html)
+//   mountComposer({ client, user, container, onPosted(post) }) -> form   (used by post.html)
 // Used by profile.js:
-//   postActions({ supabase, user, onChanged(post), onRemoved(postId), confirm }) -> { onEdit(post, article), onDelete(post, article) }
-// The page owns the list: onPosted/onChanged receive the page post shape (get_posts row) and
-// onRemoved(post.post_id) is called after a delete; the page updates both its state and the DOM.
+//   postActions({ client, user, onChanged(post), onRemoved(postId), confirm }) -> { onEdit(post, article), onDelete(post, article) }
 import { el, handleError, setBusy } from '../ui.js';
 import { validatePostBody, validatePhoto } from '../lib/validation.js';
 import { mediaPath } from '../lib/media.js';
 
 const BUCKET = 'media';
 const MAX_BODY = 1000;
-const MOCK_PHOTO_MESSAGE = 'Photos need a real Supabase project';
+const MAX_REASON = 120;
 
 /** Row payload for insert/update: trimmed body, missing photo becomes null. */
 export function buildPostWrite({ body, photoPath }) {
@@ -25,16 +23,14 @@ function toPagePost(row, likes = { like_count: 0, liked_by_me: false }) {
   return { ...rest, edited: editedAt != null, like_count: likes.like_count, liked_by_me: likes.liked_by_me };
 }
 
-async function removeFile(supabase, path) {
+async function removeFile(client, path) {
   if (!path) return;
   try {
-    await supabase.storage.from(BUCKET).remove([path]);
+    await client.storage.remove(BUCKET, [path]);
   } catch {
     // Best effort: an orphaned file is harmless and must never block the main action.
   }
 }
-
-const MAX_REASON = 120;
 
 /** Fallback message plus the server's reason, so a failed post says why (e.g. an expired session or a too-big file). */
 export function withReason(fallback, err) {
@@ -49,10 +45,10 @@ function showError(slot, message) {
 }
 
 /** Shared form body: textarea with counter, photo input, error slots. */
-function buildFields({ initialBody = '', isMock, idPrefix }) {
+function buildFields({ initialBody = '', idPrefix }) {
   const textarea = el('textarea', {
     class: 'input post-form__body',
-    attrs: { id: `${idPrefix}-body`, rows: '3', maxlength: String(MAX_BODY * 2) /* allow overshoot so the counter and validator can explain the limit */, 'aria-label': 'Post text', placeholder: 'Share something with your teammates' },
+    attrs: { id: `${idPrefix}-body`, rows: '3', maxlength: String(MAX_BODY * 2), 'aria-label': 'Post text', placeholder: 'Share something with your teammates' },
   });
   textarea.value = initialBody;
   const counter = el('span', { class: 'text-muted text-small post-form__count', text: `${initialBody.length}/${MAX_BODY}` });
@@ -68,11 +64,6 @@ function buildFields({ initialBody = '', isMock, idPrefix }) {
     clearPreview();
     const file = photoInput.files?.[0];
     if (!file) return;
-    if (isMock) {
-      photoInput.value = '';
-      showError(photoError, MOCK_PHOTO_MESSAGE);
-      return;
-    }
     const problem = validatePhoto(file);
     if (problem) {
       photoInput.value = '';
@@ -106,24 +97,24 @@ function buildPreview() {
 }
 
 /** Upload (if a file is chosen) then run `write(photoPath)`; cleans up the upload when the write fails. */
-async function uploadThenWrite({ supabase, user, file, write }) {
+async function uploadThenWrite({ client, user, file, write }) {
   let uploaded = null;
   if (file) {
     const path = mediaPath(user.id, 'posts', file);
-    const { error } = await supabase.storage.from(BUCKET).upload(path, file, { contentType: file.type });
+    const { error } = await client.storage.upload(BUCKET, path, file);
     if (error) throw error;
     uploaded = path;
   }
   try {
     return await write(uploaded);
   } catch (err) {
-    await removeFile(supabase, uploaded);
+    await removeFile(client, uploaded);
     throw err;
   }
 }
 
-export function mountComposer({ supabase, user, container, onPosted, isMock = false, onError = handleError }) {
-  const f = buildFields({ isMock, idPrefix: 'composer' });
+export function mountComposer({ client, user, container, onPosted, onError = handleError }) {
+  const f = buildFields({ idPrefix: 'composer' });
   const submit = el('button', { class: 'btn btn--primary', text: 'Post', attrs: { type: 'submit' } });
   const form = el('form', { class: 'post-form post-composer', attrs: { novalidate: '' } }, [
     f.textarea,
@@ -141,15 +132,12 @@ export function mountComposer({ supabase, user, container, onPosted, isMock = fa
     showError(f.bodyError, problem);
     if (problem) return;
     const file = f.photoInput.files?.[0] ?? null;
-    if (file && isMock) return;
     setBusy(submit, true, 'Posting...');
     try {
       const row = await uploadThenWrite({
-        supabase, user, file,
+        client, user, file,
         write: async (photoPath) => {
-          const { data, error } = await supabase.from('posts')
-            .insert({ user_id: user.id, ...buildPostWrite({ body: f.textarea.value, photoPath }) })
-            .select().single();
+          const { data, error } = await client.posts.create(buildPostWrite({ body: f.textarea.value, photoPath }));
           if (error) throw error;
           return data;
         },
@@ -170,10 +158,10 @@ export function mountComposer({ supabase, user, container, onPosted, isMock = fa
   return form;
 }
 
-export function postActions({ supabase, user, onChanged, onRemoved, isMock = false, confirm = (msg) => globalThis.confirm(msg), onError = handleError }) {
+export function postActions({ client, user, onChanged, onRemoved, confirm = (msg) => globalThis.confirm(msg), onError = handleError }) {
   function onEdit(post, article) {
     if (article.querySelector('.post-form')) return;
-    const f = buildFields({ initialBody: post.body, isMock, idPrefix: `edit-${post.post_id}` });
+    const f = buildFields({ initialBody: post.body, idPrefix: `edit-${post.post_id}` });
     let removePhoto = false;
     const removeBtn = post.photo_path
       ? el('button', { class: 'btn btn--secondary', text: 'Remove photo', attrs: { type: 'button' } })
@@ -199,21 +187,21 @@ export function postActions({ supabase, user, onChanged, onRemoved, isMock = fal
       showError(f.bodyError, problem);
       if (problem) return;
       const file = f.photoInput.files?.[0] ?? null;
-      if (file && isMock) return;
       setBusy(save, true, 'Saving...');
       try {
         const row = await uploadThenWrite({
-          supabase, user, file,
+          client, user, file,
           write: async (newPath) => {
             const photoPath = newPath ?? (removePhoto ? null : post.photo_path);
-            const { data, error } = await supabase.from('posts')
-              .update(buildPostWrite({ body: f.textarea.value, photoPath }))
-              .eq('post_id', post.post_id).select().single();
+            const { data, error } = await client.posts.update(
+              post.post_id,
+              buildPostWrite({ body: f.textarea.value, photoPath }),
+            );
             if (error) throw error;
             return data;
           },
         });
-        if (post.photo_path && row.photo_path !== post.photo_path) await removeFile(supabase, post.photo_path);
+        if (post.photo_path && row.photo_path !== post.photo_path) await removeFile(client, post.photo_path);
         onChanged(toPagePost(row, post));
       } catch (err) {
         onError(err, withReason('Could not save your changes', err));
@@ -228,13 +216,13 @@ export function postActions({ supabase, user, onChanged, onRemoved, isMock = fal
   async function onDelete(post) {
     if (!confirm('Delete this post?')) return;
     try {
-      const { error } = await supabase.from('posts').delete().eq('post_id', post.post_id);
+      const { error } = await client.posts.remove(post.post_id);
       if (error) throw error;
     } catch (err) {
       onError(err, withReason('Could not delete your post', err));
       return;
     }
-    await removeFile(supabase, post.photo_path);
+    await removeFile(client, post.photo_path);
     onRemoved(post.post_id);
   }
 

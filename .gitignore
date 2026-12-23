@@ -4,3 +4,7 @@ node_modules/
 .DS_Store
 .superpowers/
 *.stackdump
+binder/uploads/avatars/
+binder/uploads/media/
+binder/uploads/*
+!binder/uploads/.htaccess

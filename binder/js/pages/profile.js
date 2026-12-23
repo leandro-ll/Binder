@@ -1,4 +1,4 @@
-import { supabase, IS_MOCK } from '../supabaseClient.js';
+import { api, avatarUrl, mediaUrl } from '../apiClient.js';
 import { requireSession } from '../auth-guard.js';
 import { el, icon, renderAvatar, handleError } from '../ui.js';
 import { renderProfileHeader, renderAchievements, renderPost, markLikeBusy } from '../profile-render.js';
@@ -16,17 +16,20 @@ const main = document.getElementById('main');
 let photoVersion = Date.now();
 
 /** Public avatar URL with a cache-busting version so a fresh upload shows immediately. */
-const getPublicUrl = (path) => `${supabase.storage.from('avatars').getPublicUrl(path).data.publicUrl}?v=${photoVersion}`;
-const getMediaUrl = (path) => supabase.storage.from('media').getPublicUrl(path).data.publicUrl;
+const getPublicUrl = (path) => `${avatarUrl(path)}?v=${photoVersion}`;
+const getMediaUrl = mediaUrl;
 
-async function rpc(name, args) {
-  const { data, error } = await supabase.rpc(name, args);
+async function fetchProfile(userId) {
+  const { data, error } = await api.profile.page(userId);
   if (error) throw error;
   return data;
 }
 
-const fetchProfile = (userId) => rpc('get_profile_page', { p_user: userId });
-const fetchPosts = (userId, beforeId = null) => rpc('get_posts', { p_user: userId, p_before_id: beforeId, p_limit: POST_PAGE_SIZE });
+async function fetchPosts(userId, beforeId = null) {
+  const { data, error } = await api.posts.list(userId, { beforeId, limit: POST_PAGE_SIZE });
+  if (error) throw error;
+  return data ?? [];
+}
 
 function markProfileTab(own) {
   const tab = document.getElementById('profile-tab');
@@ -100,8 +103,7 @@ function createPostsSection(ctx) {
 
   const posts = createPostList({ list: listEl, build, onEmptyChange: (isEmpty) => { empty.hidden = !isEmpty || !more.hidden; } });
   const toggleLike = createLikeToggle({
-    client: supabase,
-    userId: user.id,
+    client: api,
     getPost: posts.get,
     onChange: posts.replace,
     onPending: (id, busy) => {
@@ -111,7 +113,7 @@ function createPostsSection(ctx) {
     },
     onError: (err) => handleError(err, 'Could not update your like'),
   });
-  if (own) actions = postActions({ supabase, user, isMock: IS_MOCK, onChanged: posts.replace, onRemoved: removePost });
+  if (own) actions = postActions({ client: api, user, onChanged: posts.replace, onRemoved: removePost });
 
   async function loadMore() {
     more.disabled = true;

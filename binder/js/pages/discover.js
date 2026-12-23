@@ -1,4 +1,4 @@
-import { supabase } from '../supabaseClient.js';
+import { api, avatarUrl } from '../apiClient.js';
 import { requireSession } from '../auth-guard.js';
 import { el, icon, renderAvatar, toast, handleError, skeleton } from '../ui.js';
 import { renderCard, renderProfileSheet } from '../card.js';
@@ -34,7 +34,7 @@ let view = 'loading';
 let gestureBusy = false; // a button/key swipe or a drag is in progress; blocks every other trigger
 let detachDrag = null;
 
-const getPublicUrl = (path) => supabase.storage.from('avatars').getPublicUrl(path).data.publicUrl;
+const getPublicUrl = avatarUrl;
 
 /* ---------- filters (URL query) ---------- */
 
@@ -54,14 +54,14 @@ function writeFilters(next) {
   globalThis.history.replaceState(null, '', qs ? `?${qs}` : globalThis.location.pathname);
 }
 
-function deckArgs(f) {
-  const args = { p_limit: DECK_LIMIT };
-  for (const key of FILTER_KEYS) args[FILTER_RPC_ARGS[key]] = f[key] ? Number(f[key]) : null;
-  return args;
-}
-
 async function fetchCandidates() {
-  const { data, error } = await supabase.rpc('get_deck', deckArgs(filters));
+  const { data, error } = await api.deck.get({
+    campus: filters.campus ? Number(filters.campus) : null,
+    major: filters.major ? Number(filters.major) : null,
+    skill: filters.skill ? Number(filters.skill) : null,
+    competition: filters.competition ? Number(filters.competition) : null,
+    limit: DECK_LIMIT,
+  });
   if (error) throw error;
   return data ?? [];
 }
@@ -269,7 +269,7 @@ async function act(kind) {
   showTop();
   let matchId = null;
   try {
-    const { data, error } = await supabase.rpc('swipe', { p_target: candidate.user_id, p_like: kind === 'like' });
+    const { data, error } = await api.deck.swipe(candidate.user_id, kind === 'like');
     if (error) throw error;
     if (data?.matched) matchId = data.match_id;
   } catch (error) {
@@ -333,7 +333,7 @@ async function onDragDecision(kind) {
 }
 
 async function resetPasses() {
-  const { error } = await supabase.rpc('reset_passes');
+  const { error } = await api.deck.resetPasses();
   if (error) {
     handleError(error, 'Could not bring back passed profiles');
     return;
@@ -357,7 +357,7 @@ async function openProfile(candidate, opener) {
   const body = $('profile-body');
   body.replaceChildren(skeleton());
   openSheet($('profile-sheet'), opener);
-  const { data, error } = await supabase.rpc('get_profile', { p_user: candidate.user_id });
+  const { data, error } = await api.profile.card(candidate.user_id);
   if (getOpenSheet() !== $('profile-sheet')) return;
   if (error || !data) {
     handleError(error ?? new Error('not found'), 'Could not load this profile');
@@ -376,10 +376,10 @@ function fillSelect(select, rows, idKey) {
 
 async function loadFilterOptions() {
   const [campuses, majors, skills, competitions] = await Promise.all([
-    supabase.from('campuses').select('campus_id, name').order('name'),
-    supabase.from('majors').select('major_id, name').order('name'),
-    supabase.from('skills').select('skill_id, name').order('name'),
-    supabase.from('competitions').select('competition_id, name').order('name'),
+    api.lookups.campuses(),
+    api.lookups.majors(),
+    api.lookups.skills(),
+    api.lookups.competitions('name'),
   ]);
   const failed = campuses.error ?? majors.error ?? skills.error ?? competitions.error;
   if (failed) {

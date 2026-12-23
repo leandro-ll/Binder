@@ -1,0 +1,5 @@
+# Prevent script execution inside uploaded media folders (Apache)
+<FilesMatch "\.(php|phtml|php3|php4|php5|phar|cgi|pl|py|jsp|asp|sh)$">
+    Require all denied
+</FilesMatch>
+Options -Indexes

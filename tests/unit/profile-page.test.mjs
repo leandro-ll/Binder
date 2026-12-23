@@ -33,13 +33,11 @@ function fakeClient({ error = null, delay = false } = {}) {
   const calls = [];
   let release;
   const gate = new Promise((r) => { release = r; });
-  const table = (name) => ({
-    insert: async (row) => { calls.push(['insert', name, row]); if (delay) await gate; return { error }; },
-    delete: () => ({
-      match: async (row) => { calls.push(['delete', name, row]); if (delay) await gate; return { error }; },
-    }),
-  });
-  return { calls, release, client: { from: table } };
+  const posts = {
+    like: async (postId) => { calls.push(['like', postId]); if (delay) await gate; return { error }; },
+    unlike: async (postId) => { calls.push(['unlike', postId]); if (delay) await gate; return { error }; },
+  };
+  return { calls, release, client: { posts } };
 }
 
 function store(initial) {
@@ -63,7 +61,7 @@ test('toggle likes optimistically, writes once and ignores a double tap while pe
   f.release();
   await Promise.all([first, second]);
   assert.equal(f.calls.length, 1);
-  assert.deepEqual(f.calls[0], ['insert', 'post_likes', { post_id: 1, user_id: 'me' }]);
+  assert.deepEqual(f.calls[0], ['like', 1]);
   assert.equal(s.changes[0].liked_by_me, true);
   assert.equal(s.changes[0].like_count, 3);
   assert.deepEqual(s.busy, [true, false]);
@@ -73,7 +71,7 @@ test('toggle on a liked post deletes the like', async () => {
   const f = fakeClient();
   const s = store([p(1, { liked_by_me: true, like_count: 1 })]);
   await likes.createLikeToggle({ client: f.client, ...s.opts })(1);
-  assert.deepEqual(f.calls[0], ['delete', 'post_likes', { post_id: 1, user_id: 'me' }]);
+  assert.deepEqual(f.calls[0], ['unlike', 1]);
 });
 
 test('failure reverts like state and reports the error', async () => {

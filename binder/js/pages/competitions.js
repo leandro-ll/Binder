@@ -1,4 +1,4 @@
-import { supabase } from '../supabaseClient.js';
+import { api } from '../apiClient.js';
 import { requireSession } from '../auth-guard.js';
 import { el, icon, toast, handleError, skeleton } from '../ui.js';
 import { competitionDates, teamSizeLabel, categoryLabel } from '../lib/format.js';
@@ -13,13 +13,12 @@ function setPressed(button, pressed) {
   button.replaceChildren(...(pressed ? [icon('check')] : []), document.createTextNode('Aiming for this'));
 }
 
-async function persist(userId, competitionId, wantAimed) {
+async function persist(_userId, competitionId, wantAimed) {
   if (wantAimed) {
-    const { error } = await supabase.from('user_competitions').insert({ user_id: userId, competition_id: competitionId });
+    const { error } = await api.profile.joinCompetition(competitionId);
     return error && error.code !== DUPLICATE_KEY ? error : null;
   }
-  const { error } = await supabase.from('user_competitions').delete()
-    .eq('user_id', userId).eq('competition_id', competitionId);
+  const { error } = await api.profile.leaveCompetition(competitionId);
   return error ?? null;
 }
 
@@ -83,8 +82,8 @@ async function init() {
   const list = $('comp-list');
   list.replaceChildren(el('li', {}, [skeleton()]));
   const [comps, mine] = await Promise.all([
-    supabase.from('competitions').select('*').order('registration_deadline', { ascending: true }),
-    supabase.from('user_competitions').select('competition_id').eq('user_id', user.id),
+    api.lookups.competitions('deadline'),
+    api.lookups.myCompetitions(),
   ]);
   const error = comps.error ?? mine.error;
   if (error) {

@@ -7,12 +7,12 @@ if (!process.env.DATABASE_URL) {
   process.exit(1);
 }
 
-const dir = 'supabase';
+const dir = 'sql';
 const arg = process.argv[2];
 const files = arg
   ? [arg]
   : readdirSync(dir)
-      .filter((f) => /^0[1-6].*\.sql$/.test(f))
+      .filter((f) => /^0[1-9].*\.sql$/.test(f))
       .sort()
       .map((f) => join(dir, f));
 

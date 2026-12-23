@@ -1,4 +1,4 @@
-import { supabase, IS_MOCK } from '../supabaseClient.js';
+import { api, avatarUrl } from '../apiClient.js';
 import { requireSession } from '../auth-guard.js';
 import { el, icon, renderAvatar, handleError, skeleton } from '../ui.js';
 import { renderMessages, showSeen } from '../chat-render.js';
@@ -9,19 +9,18 @@ import { isNearBottom, mergeMessages, seenMessageId } from '../lib/chat-state.js
 import { playSound, unlockSoundOnGesture } from '../lib/sound.js';
 
 const $ = (id) => document.getElementById(id);
-const getPublicUrl = (path) => supabase.storage.from('avatars').getPublicUrl(path).data.publicUrl;
+const getPublicUrl = avatarUrl;
 const MATCH_ID_PATTERN = /^\d+$/;
 const HISTORY_LIMIT = 500;
+const POLL_MS = 2500;
 
 let messages = [];
-let ready = false;
-const pending = [];
 let meId = null;
 let matchId = null;
-let channel = null;
-let otherId = null;
 let otherReadId = null;
 let markReadFailing = false;
+let pollTimer = null;
+let polling = false;
 
 function showNotFound() {
   $('messages').hidden = true;
@@ -68,44 +67,24 @@ function appendMessages(rows) {
 
 async function loadMatch(id) {
   if (!MATCH_ID_PATTERN.test(id ?? '')) return null;
-  const { data, error } = await supabase.from('matches').select('*').eq('match_id', id).maybeSingle();
+  const { data, error } = await api.matches.get(id);
   if (error) throw error;
   return data ?? null;
 }
 
 async function loadHeader(match) {
   const otherId = match.user1_id === meId ? match.user2_id : match.user1_id;
-  const { data, error } = await supabase.rpc('get_profile', { p_user: otherId });
+  const { data, error } = await api.profile.card(otherId);
   if (error || !data) throw error ?? new Error('profile unavailable');
   $('chat-avatar').replaceChildren(renderAvatar(data, 40, getPublicUrl));
   $('chat-name').textContent = data.full_name;
   $('chat-profile').href = profileHref(otherId);
 }
 
-/** The latest messages, oldest first. Asks for newest first so a long chat never loses its recent end. */
-async function fetchMessages() {
-  const { data, error } = await supabase
-    .from('messages').select('*').eq('match_id', matchId).order('sent_at', { ascending: false }).limit(HISTORY_LIMIT);
-  if (error) throw error;
-  return (data ?? []).reverse();
-}
-
-async function loadOtherRead() {
-  if (IS_MOCK) return; // demo data has no read markers
-  const { data, error } = await supabase
-    .from('match_reads').select('last_read_message_id').eq('match_id', matchId).eq('user_id', otherId).maybeSingle();
-  if (error) {
-    handleError(error, 'Could not load read status');
-    return;
-  }
-  if (data) otherReadId = Math.max(otherReadId ?? 0, Number(data.last_read_message_id));
-  refreshSeen();
-}
-
 /** Moves my read marker to the newest message; only while the page is visible. */
 async function markRead() {
   if (document.visibilityState !== 'visible') return;
-  const { error } = await supabase.rpc('mark_read', { p_match_id: Number(matchId) });
+  const { error } = await api.chat.markRead(matchId);
   if (!error) {
     markReadFailing = false;
     return;
@@ -115,65 +94,71 @@ async function markRead() {
   handleError(error, 'Could not update read status');
 }
 
+function applyOtherRead(id) {
+  if (id == null) return;
+  const next = Math.max(otherReadId ?? 0, Number(id));
+  if (next !== otherReadId) {
+    otherReadId = next;
+    refreshSeen();
+  }
+}
+
 async function loadHistory() {
-  const rows = await fetchMessages();
+  const { data, error } = await api.chat.fetch(matchId, { limit: HISTORY_LIMIT });
+  if (error) throw error;
+  const rows = data?.messages ?? [];
   $('messages').hidden = false;
   if (rows.length === 0) {
     $('messages').appendChild(el('p', { class: 'text-muted text-small chat-empty', text: 'No messages yet. Say hi!' }));
   }
   appendMessages(rows);
-  ready = true;
-  appendMessages(pending.splice(0));
+  applyOtherRead(data?.other_read_id);
   scrollToEnd();
 }
 
-/** Catches up on anything missed while not subscribed (merge dedupes by message_id). */
-async function syncMissed() {
+/** Polls for messages newer than the last seen id plus the other person's read marker. */
+async function pollUpdates() {
+  if (polling || document.visibilityState !== 'visible') return;
+  polling = true;
   try {
-    if (appendMessages(await fetchMessages()) > 0) markRead();
-  } catch (e) {
-    handleError(e, 'Could not refresh messages');
+    const lastId = messages.length ? Number(messages[messages.length - 1].message_id) : null;
+    const { data, error } = await api.chat.fetch(matchId, { afterId: lastId, limit: HISTORY_LIMIT });
+    if (error) return;
+    const rows = data?.messages ?? [];
+    const added = appendMessages(rows);
+    applyOtherRead(data?.other_read_id);
+    if (added > 0) {
+      if (rows.some((m) => m.sender_id !== meId)) playSound('message');
+      markRead();
+    }
+  } finally {
+    polling = false;
   }
 }
 
-function subscribe() {
-  if (channel) return;
-  channel = supabase.channel(`match-${matchId}`)
-    .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'messages', filter: `match_id=eq.${matchId}` }, (payload) => {
-      if (!ready) {
-        pending.push(payload.new);
-        return;
-      }
-      const added = appendMessages([payload.new]);
-      if (added > 0 && payload.new.sender_id !== meId) {
-        playSound('message');
-        markRead();
-      }
-    })
-    .on('postgres_changes', { event: '*', schema: 'public', table: 'match_reads', filter: `match_id=eq.${matchId}` }, (payload) => {
-      if (payload.new?.user_id !== otherId) return;
-      otherReadId = Math.max(otherReadId ?? 0, Number(payload.new.last_read_message_id));
-      refreshSeen();
-    })
-    .subscribe((status) => {
-      if (status === 'SUBSCRIBED' && ready) syncMissed();
-    });
+function startPolling() {
+  if (pollTimer !== null) return;
+  pollTimer = setInterval(pollUpdates, POLL_MS);
 }
 
-function unsubscribe() {
-  if (channel) supabase.removeChannel(channel);
-  channel = null;
+function stopPolling() {
+  if (pollTimer === null) return;
+  clearInterval(pollTimer);
+  pollTimer = null;
 }
 
 function watchLifecycle() {
-  globalThis.addEventListener('pagehide', unsubscribe);
+  globalThis.addEventListener('pagehide', stopPolling);
   document.addEventListener('visibilitychange', () => {
-    if (document.visibilityState === 'visible') markRead();
+    if (document.visibilityState === 'visible') {
+      pollUpdates();
+      markRead();
+    }
   });
   globalThis.addEventListener('pageshow', (event) => {
     if (!event.persisted || !matchId) return;
-    subscribe();
-    syncMissed();
+    startPolling();
+    pollUpdates();
   });
 }
 
@@ -188,8 +173,7 @@ async function onSend(event) {
   }
   const button = $('send');
   button.disabled = true;
-  const { data, error } = await supabase
-    .from('messages').insert({ match_id: Number(matchId), sender_id: meId, body: input.value.trim() }).select().single();
+  const { data, error } = await api.chat.send(matchId, input.value.trim());
   button.disabled = false;
   input.focus();
   if (error) {
@@ -227,12 +211,10 @@ async function init() {
   $('state').hidden = true;
   $('composer').hidden = false;
   matchId = String(match.match_id);
-  otherId = match.user1_id === meId ? match.user2_id : match.user1_id;
   watchLifecycle();
-  subscribe();
   await Promise.all([loadHeader(match).catch((e) => handleError(e, 'Could not load this profile')), loadHistory()]);
-  await Promise.all([loadOtherRead(), markRead()]);
-  await syncMissed();
+  await markRead();
+  startPolling();
 }
 
 init().catch((e) => {

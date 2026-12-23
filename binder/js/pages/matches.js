@@ -1,4 +1,4 @@
-import { supabase } from '../supabaseClient.js';
+import { api, avatarUrl } from '../apiClient.js';
 import { requireSession } from '../auth-guard.js';
 import { el, handleError, skeleton } from '../ui.js';
 import { renderMatchTiles, renderChatRows, renderEmptyState } from '../match-render.js';
@@ -8,7 +8,7 @@ const GO_DISCOVER = { text: 'Go to Discover', href: 'index.html' };
 const GO_MATCHES = { text: 'See your matches', href: 'matches.html' };
 
 const content = document.getElementById('content');
-const getPublicUrl = (path) => supabase.storage.from('avatars').getPublicUrl(path).data.publicUrl;
+const getPublicUrl = avatarUrl;
 
 const noMatches = () => renderEmptyState('heart', 'No matches yet. Keep swiping!', 'When someone likes you back, you can start chatting.', GO_DISCOVER);
 
@@ -30,7 +30,7 @@ async function load() {
   const mine = ++generation;
   const firstRender = content.childElementCount === 0 || content.querySelector('.skeleton') !== null;
   if (firstRender) content.replaceChildren(skeleton());
-  const { data, error } = await supabase.rpc('get_my_matches');
+  const { data, error } = await api.matches.list();
   if (mine !== generation) return;
   if (error) {
     if (firstRender) content.replaceChildren(renderEmptyState('info', LOAD_ERROR, 'Check your connection and reload.'));

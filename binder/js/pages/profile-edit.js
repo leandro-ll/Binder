@@ -1,4 +1,4 @@
-import { supabase, IS_MOCK } from '../supabaseClient.js';
+import { api, mediaUrl } from '../apiClient.js';
 import { el, icon, setBusy, toast, handleError } from '../ui.js';
 import { setFieldError, setFormError } from '../forms.js';
 import { validateBio, validatePhoto } from '../lib/validation.js';
@@ -15,8 +15,7 @@ const MAX_ACH_YEAR = 2035;
 const PHOTO_EXT = { 'image/jpeg': 'jpg', 'image/png': 'png', 'image/webp': 'webp' };
 const FIELD_ORDER = ['bio', 'photo', 'campus_id', 'major_id', 'batch_year', 'availability', 'commitment'];
 
-const DEMO_PHOTO_MESSAGE = 'Photos need a real Supabase project';
-const getMediaUrl = (path) => supabase.storage.from('media').getPublicUrl(path).data.publicUrl;
+const getMediaUrl = mediaUrl;
 
 const byId = (id) => document.getElementById(id);
 
@@ -116,18 +115,11 @@ function skillsField(allSkills, selected) {
 
 /** Applies the skills diff, updating ctx.originalSkills after each step so a retry only does what is left. */
 async function saveSkills(ctx, selected) {
-  const userId = ctx.user.id;
   const { toAdd, toRemove } = diffSkills(ctx.originalSkills, selected);
-  if (toAdd.length) {
-    const { error } = await supabase.from('user_skills').insert(toAdd.map((skill_id) => ({ user_id: userId, skill_id })));
-    if (error) throw error;
-    ctx.originalSkills = new Set([...ctx.originalSkills, ...toAdd]);
-  }
-  if (toRemove.length) {
-    const { error } = await supabase.from('user_skills').delete().eq('user_id', userId).in('skill_id', toRemove);
-    if (error) throw error;
-    ctx.originalSkills = new Set([...ctx.originalSkills].filter((id) => !toRemove.includes(id)));
-  }
+  if (!toAdd.length && !toRemove.length) return;
+  const { error } = await api.profile.updateSkills({ add: toAdd, remove: toRemove });
+  if (error) throw error;
+  ctx.originalSkills = new Set(selected);
 }
 
 /* ---------- achievements ---------- */
@@ -139,7 +131,7 @@ function achievementsField(userId, achievements) {
 
   const removeFilesQuietly = async (paths) => {
     if (!paths.length) return;
-    try { await supabase.storage.from('media').remove(paths); } catch { /* orphan files are accepted */ }
+    try { await api.storage.remove('media', paths); } catch { /* orphan files are accepted */ }
   };
 
   const replaceItem = (id, next) => {
@@ -148,21 +140,19 @@ function achievementsField(userId, achievements) {
   };
 
   async function savePaths(a, paths) {
-    const { error } = await supabase.from('achievements').update({ photo_paths: paths })
-      .eq('achievement_id', a.achievement_id).eq('user_id', userId);
+    const { error } = await api.profile.updateAchievementPhotos(a.achievement_id, paths);
     return error;
   }
 
   async function addPicture(a, file) {
     const slot = `ach_photo_${a.achievement_id}`;
-    if (IS_MOCK) return setFieldError(slot, DEMO_PHOTO_MESSAGE);
     const message = validatePhoto(file);
     setFieldError(slot, message ?? '');
     if (message || busy.has(a.achievement_id)) return;
     busy.add(a.achievement_id);
     try {
       const path = mediaPath(userId, 'achievements', file);
-      const upload = await supabase.storage.from('media').upload(path, file, { contentType: file.type });
+      const upload = await api.storage.upload('media', path, file);
       if (upload.error) return handleError(upload.error, 'Could not upload picture');
       const next = { ...a, photo_paths: addPhotoPath(a.photo_paths, path) };
       const error = await savePaths(a, next.photo_paths);
@@ -211,7 +201,7 @@ function achievementsField(userId, achievements) {
 
   async function removeAchievement(a, button) {
     button.disabled = true;
-    const { error } = await supabase.from('achievements').delete().eq('achievement_id', a.achievement_id).eq('user_id', userId);
+    const { error } = await api.profile.deleteAchievement(a.achievement_id);
     if (error) {
       button.disabled = false;
       handleError(error, 'Could not remove achievement');
@@ -236,8 +226,7 @@ function achievementsField(userId, achievements) {
     if (!t) return title.focus();
     if (!yearOk) return year.focus();
     setBusy(addBtn, true, 'Adding…');
-    const { data, error } = await supabase.from('achievements')
-      .insert({ user_id: userId, title: t, year: y, result: result.value.trim() || null }).select().single();
+    const { data, error } = await api.profile.addAchievement({ title: t, year: y, result: result.value.trim() || null });
     setBusy(addBtn, false);
     if (error) return handleError(error, 'Could not add achievement');
     items.push(data);
@@ -266,7 +255,7 @@ function achievementsField(userId, achievements) {
 
 async function uploadPhoto(userId, file) {
   const path = `${userId}/avatar.${PHOTO_EXT[file.type]}`;
-  const { error } = await supabase.storage.from('avatars').upload(path, file, { upsert: true, contentType: file.type });
+  const { error } = await api.storage.upload('avatars', path, file);
   if (error) throw error;
   return path;
 }
@@ -320,9 +309,9 @@ async function saveProfile(ctx, form, photoInput, selectedSkills, button) {
       commitment: values.commitment,
     };
     if (file) patch.photo_path = await uploadPhoto(ctx.user.id, file);
-    const { data, error } = await supabase.from('profiles').update(patch).eq('user_id', ctx.user.id).select('user_id');
+    const { data, error } = await api.profile.update(patch);
     if (error) throw error;
-    if (!data?.length) throw new Error('Profile not saved');
+    if (!data?.user_id) throw new Error('Profile not saved');
     ctx.photoChanged = ctx.photoChanged || Boolean(file);
     stage = 'your skills';
     await saveSkills(ctx, selectedSkills);
@@ -340,9 +329,9 @@ async function saveProfile(ctx, form, photoInput, selectedSkills, button) {
 
 async function loadLookups() {
   const [campuses, majors, skills] = await Promise.all([
-    supabase.from('campuses').select('campus_id, name').order('name'),
-    supabase.from('majors').select('major_id, name').order('name'),
-    supabase.from('skills').select('skill_id, name, category').order('name'),
+    api.lookups.campuses(),
+    api.lookups.majors(),
+    api.lookups.skills(),
   ]);
   const failed = campuses.error ?? majors.error ?? skills.error;
   if (failed) throw failed;

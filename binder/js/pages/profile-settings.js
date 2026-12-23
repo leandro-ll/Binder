@@ -1,4 +1,4 @@
-import { supabase } from '../supabaseClient.js';
+import { api } from '../apiClient.js';
 import { el, icon, handleError, setBusy } from '../ui.js';
 import { getThemePref, setThemePref } from '../lib/theme.js';
 import { isSoundOn, setSoundOn, playSound } from '../lib/sound.js';
@@ -31,7 +31,7 @@ function soundGroup() {
     input.checked = value === on;
     input.addEventListener('change', () => {
       setSoundOn(value);
-      playSound('like'); // a preview when switched on; silent when switched off
+      playSound('like');
     });
     return el('label', {}, [input, el('span', { text })]);
   });
@@ -46,7 +46,7 @@ function logoutButton() {
   button.prepend(icon('log-out'));
   button.addEventListener('click', async () => {
     setBusy(button, true);
-    const { error } = await supabase.auth.signOut();
+    const { error } = await api.auth.logout();
     if (error) {
       setBusy(button, false);
       handleError(error, 'Could not log out');

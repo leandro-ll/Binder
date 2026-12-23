@@ -7,7 +7,7 @@ const DUPLICATE_KEY = '23505';
  * getPost(id) returns the current copy, so a revert only flips like state on top of newer edits.
  * onChange(post) gets the updated copy; onPending(id, busy) brackets the write; onError(error) follows a revert.
  */
-export function createLikeToggle({ client, userId, getPost, onChange, onPending = () => {}, onError }) {
+export function createLikeToggle({ client, getPost, onChange, onPending = () => {}, onError }) {
   const pending = new Set();
   return async function toggle(postId) {
     const start = getPost(postId);
@@ -17,9 +17,7 @@ export function createLikeToggle({ client, userId, getPost, onChange, onPending 
     onChange(applyLike(start, liked));
     onPending(postId, true);
     try {
-      const table = client.from('post_likes');
-      const row = { post_id: postId, user_id: userId };
-      const { error } = liked ? await table.insert(row) : await table.delete().match(row);
+      const { error } = liked ? await client.posts.like(postId) : await client.posts.unlike(postId);
       if (error && !(liked && error.code === DUPLICATE_KEY)) throw error;
     } catch (error) {
       const current = getPost(postId);

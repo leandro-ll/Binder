@@ -15,18 +15,17 @@ const ROW = { post_id: 7, user_id: 'u1', body: 'hello', photo_path: null, create
 
 function fakeClient({ uploadError = null, writeError = null, row = ROW } = {}) {
   const calls = [];
-  const result = () => ({ select: () => ({ single: async () => (writeError ? { data: null, error: writeError } : { data: row, error: null }) }) });
   return {
     calls,
-    storage: { from: (b) => ({
-      upload: async (path, file) => { calls.push(['upload', b, path]); return { error: uploadError }; },
-      remove: async (paths) => { calls.push(['remove', b, paths]); return { error: null }; },
-    }) },
-    from: (t) => ({
-      insert: (payload) => { calls.push(['insert', t, payload]); return result(); },
-      update: (payload) => ({ eq: (c, v) => { calls.push(['update', t, payload, c, v]); return result(); } }),
-      delete: () => ({ eq: async (c, v) => { calls.push(['delete', t, c, v]); return { error: writeError }; } }),
-    }),
+    storage: {
+      upload: async (b, path) => { calls.push(['upload', b, path]); return { error: uploadError }; },
+      remove: async (b, paths) => { calls.push(['remove', b, paths]); return { error: null }; },
+    },
+    posts: {
+      create: async (payload) => { calls.push(['create', payload]); return writeError ? { data: null, error: writeError } : { data: row, error: null }; },
+      update: async (id, payload) => { calls.push(['update', id, payload]); return writeError ? { data: null, error: writeError } : { data: row, error: null }; },
+      remove: async (id) => { calls.push(['delete', id]); return { error: writeError }; },
+    },
   };
 }
 
@@ -36,7 +35,7 @@ function setup(client, extra = {}) {
   document.body.appendChild(host);
   const posted = [];
   const errors = [];
-  mod.mountComposer({ supabase: client, user: USER, container: host, onPosted: (p) => posted.push(p), onError: (e) => errors.push(e), ...extra });
+  mod.mountComposer({ client, user: USER, container: host, onPosted: (p) => posted.push(p), onError: (e) => errors.push(e), ...extra });
   const form = host.querySelector('form');
   return { form, posted, errors, ta: form.querySelector('textarea'), file: form.querySelector('input[type=file]') };
 }
@@ -69,7 +68,7 @@ test('composer keeps the text and reports an error when the upload fails', async
   await submit(t.form);
   assert.equal(t.errors.length, 1);
   assert.equal(t.ta.value, 'my post');
-  assert.equal(c.calls.some((x) => x[0] === 'insert'), false);
+  assert.equal(c.calls.some((x) => x[0] === 'create'), false);
   assert.equal(t.posted.length, 0);
 });
 
@@ -78,7 +77,7 @@ test('composer inserts, calls onPosted with the page shape and clears the form',
   const t = setup(c);
   t.ta.value = ' hello ';
   await submit(t.form);
-  assert.deepEqual(c.calls[0], ['insert', 'posts', { user_id: 'u1', body: 'hello', photo_path: null }]);
+  assert.deepEqual(c.calls[0], ['create', { body: 'hello', photo_path: null }]);
   assert.equal(t.posted.length, 1);
   assert.equal(t.posted[0].edited, false);
   assert.equal(t.posted[0].like_count, 0);
@@ -88,7 +87,7 @@ test('composer inserts, calls onPosted with the page shape and clears the form',
 });
 
 test('composer removes the uploaded file when the insert fails', async () => {
-  const c = fakeClient({ writeError: new Error('rls') });
+  const c = fakeClient({ writeError: new Error('db') });
   const t = setup(c);
   t.ta.value = 'x';
   withFile(t.file, { type: 'image/png', size: 10 });
@@ -99,13 +98,6 @@ test('composer removes the uploaded file when the insert fails', async () => {
   assert.deepEqual(rm[2], [up[2]]);
   assert.equal(t.errors.length, 1);
   assert.equal(t.ta.value, 'x');
-});
-
-test('composer in demo mode refuses photos with a message', () => {
-  const t = setup(fakeClient(), { isMock: true });
-  withFile(t.file, { type: 'image/png', size: 10 });
-  t.file.dispatchEvent(new window.Event('change'));
-  assert.match(t.form.textContent, /Photos need a real Supabase project/);
 });
 
 function stubObjectUrls() {
@@ -187,13 +179,13 @@ test('edit updates the row, keeps likes, marks edited and drops the old file', a
   const changed = [];
   const post = { post_id: 7, body: 'old', photo_path: 'u1/posts/old.png', like_count: 3, liked_by_me: true };
   const a = article(post);
-  const act = mod.postActions({ supabase: c, user: USER, onChanged: (p) => changed.push(p), onRemoved() {} });
+  const act = mod.postActions({ client: c, user: USER, onChanged: (p) => changed.push(p), onRemoved() {} });
   act.onEdit(post, a);
   const form = a.querySelector('form');
   form.querySelector('textarea').value = 'new';
   [...form.querySelectorAll('button')].find((b) => b.textContent === 'Remove photo').click();
   await submit(form);
-  assert.deepEqual(c.calls[0], ['update', 'posts', { body: 'new', photo_path: null }, 'post_id', 7]);
+  assert.deepEqual(c.calls[0], ['update', 7, { body: 'new', photo_path: null }]);
   assert.deepEqual(c.calls[1], ['remove', 'media', ['u1/posts/old.png']]);
   assert.equal(changed[0].edited, true);
   assert.equal(changed[0].like_count, 3);
@@ -203,7 +195,7 @@ test('edit updates the row, keeps likes, marks edited and drops the old file', a
 test('edit cancel restores the original content', () => {
   const post = { post_id: 7, body: 'old', photo_path: null };
   const a = article(post);
-  const act = mod.postActions({ supabase: fakeClient(), user: USER, onChanged() {}, onRemoved() {} });
+  const act = mod.postActions({ client: fakeClient(), user: USER, onChanged() {}, onRemoved() {} });
   act.onEdit(post, a);
   assert.equal(a.querySelector('.post__body').hidden, true);
   [...a.querySelectorAll('button')].find((b) => b.textContent === 'Cancel').click();
@@ -215,9 +207,9 @@ test('delete asks for confirmation, then removes row and file', async () => {
   const c = fakeClient();
   const removed = [];
   const post = { post_id: 7, photo_path: 'u1/posts/old.png' };
-  const act = mod.postActions({ supabase: c, user: USER, onChanged() {}, onRemoved: (id) => removed.push(id), confirm: () => true });
+  const act = mod.postActions({ client: c, user: USER, onChanged() {}, onRemoved: (id) => removed.push(id), confirm: () => true });
   await act.onDelete(post, article(post));
-  assert.deepEqual(c.calls[0], ['delete', 'posts', 'post_id', 7]);
+  assert.deepEqual(c.calls[0], ['delete', 7]);
   assert.equal(c.calls[1][0], 'remove');
   assert.deepEqual(removed, [7]);
 });
@@ -225,7 +217,7 @@ test('delete asks for confirmation, then removes row and file', async () => {
 test('delete does nothing when the user declines', async () => {
   const c = fakeClient();
   const removed = [];
-  const act = mod.postActions({ supabase: c, user: USER, onChanged() {}, onRemoved: (id) => removed.push(id), confirm: () => false });
+  const act = mod.postActions({ client: c, user: USER, onChanged() {}, onRemoved: (id) => removed.push(id), confirm: () => false });
   await act.onDelete({ post_id: 7 }, null);
   assert.equal(c.calls.length, 0);
   assert.deepEqual(removed, []);
@@ -235,7 +227,7 @@ test('delete failure reports an error and keeps the post', async () => {
   const c = fakeClient({ writeError: new Error('x') });
   const errors = [];
   const removed = [];
-  const act = mod.postActions({ supabase: c, user: USER, onChanged() {}, onRemoved: (id) => removed.push(id), confirm: () => true, onError: (e) => errors.push(e) });
+  const act = mod.postActions({ client: c, user: USER, onChanged() {}, onRemoved: (id) => removed.push(id), confirm: () => true, onError: (e) => errors.push(e) });
   await act.onDelete({ post_id: 7, photo_path: 'u1/posts/a.png' }, null);
   assert.equal(errors.length, 1);
   assert.deepEqual(removed, []);
@@ -250,7 +242,7 @@ test('edit cancel returns focus to the post Edit button', () => {
   a.appendChild(editBtn);
   let focused = 0;
   editBtn.focus = () => { focused += 1; };
-  const act = mod.postActions({ supabase: fakeClient(), user: USER, onChanged() {}, onRemoved() {} });
+  const act = mod.postActions({ client: fakeClient(), user: USER, onChanged() {}, onRemoved() {} });
   act.onEdit(post, a);
   [...a.querySelectorAll('button')].find((b) => b.textContent === 'Cancel').click();
   assert.equal(focused, 1);

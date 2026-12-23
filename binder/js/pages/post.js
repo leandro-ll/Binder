@@ -1,6 +1,6 @@
 // New post page: the composer on its own screen. After publishing, go to your profile,
 // where the post shows at the top of your posts.
-import { supabase, IS_MOCK } from '../supabaseClient.js';
+import { api } from '../apiClient.js';
 import { requireSession } from '../auth-guard.js';
 import { el, handleError } from '../ui.js';
 import { mountComposer } from './profile-posts.js';
@@ -12,9 +12,8 @@ async function init() {
   try {
     const { user } = await requireSession();
     const form = mountComposer({
-      supabase,
+      client: api,
       user,
-      isMock: IS_MOCK,
       container,
       // replace(): Back from the profile shouldn't return to an emptied composer.
       onPosted: () => globalThis.location.replace(PROFILE_PAGE),

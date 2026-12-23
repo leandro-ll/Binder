@@ -1,66 +1,63 @@
 # Binder
 
-Binder helps Binus students find teammates for competitions: swipe through profiles, match when the like is mutual, then chat. It is a static HTML/CSS/vanilla-JS site (no build step) designed to run on Supabase (Postgres).
+Binder helps Binus students find teammates for competitions: swipe through profiles, match when the like is mutual, then chat. It uses a **PHP (PDO `pgsql`) JSON API** backed by **PostgreSQL** (`sql/`) and a static HTML/CSS/vanilla-JS frontend (`binder/`).
 
-> **Status:** the front end works in demo mode. The SQL in `supabase/` is written and passes its tests on a local PostgreSQL 17 database set up to imitate Supabase. It has not been run on a real Supabase project yet.
+## Requirements
 
-## Run it (demo mode)
+- **PHP 8.1+** with the `pdo_pgsql` and `fileinfo` extensions enabled
+- **PostgreSQL 14+** (with `pgcrypto` available)
+- **Node.js 21+** (optional, for running `npm run db:apply`, `npm run db:gen-seed`, and unit tests)
 
-Needs Node.js 21 or newer (the test scripts use glob patterns).
+## Setup & Run
 
-1. `npm install`
-2. `npm run dev`
-3. Open http://localhost:5173
-
-Serve the site over http as above. Opening the files directly breaks ES modules and icons.
-
-While `binder/js/config.js` still has its placeholder values, the site runs on in-browser demo data kept in `localStorage`. No account data leaves your browser; only the fonts come from the network.
+1. Create a PostgreSQL database (for example `binder`):
+   ```sql
+   CREATE DATABASE binder;
+   ```
+2. Copy `.env.example` to `.env` and set your PostgreSQL connection string:
+   ```env
+   DATABASE_URL=postgresql://postgres:yourpassword@127.0.0.1:5432/binder
+   ```
+3. Apply the SQL schema, functions, and seed data:
+   - Using Node: `npm install` then `npm run db:apply`
+   - Or directly with `psql`:
+     ```bash
+     psql "$DATABASE_URL" -f sql/01_schema.sql
+     psql "$DATABASE_URL" -f sql/02_functions.sql
+     psql "$DATABASE_URL" -f sql/03_seed.sql
+     ```
+4. Start the PHP server:
+   ```bash
+   npm run dev
+   # or: php -S localhost:8000 -t binder
+   ```
+5. Open http://localhost:8000
 
 ### Demo accounts
 
-All demo accounts use the password `Binder2027!`.
+All seeded demo accounts use the password `Binder2027!`.
 
 | Email | Good for |
 |---|---|
-| `raka.demo@binus.ac.id` | Main demo: has a match and chat with Sinta, and five more people who already liked Raka, so liking them back creates a match |
+| `raka.demo@binus.ac.id` | Main demo: has a match and chat with Sinta, plus five people who already liked Raka |
 | `sinta.wulandari@binus.ac.id` | The other side of the Raka chat |
 
-Any other seeded person works too, as `firstname.lastname@binus.ac.id`. You can also register a new account with any `@binus.ac.id` address; demo mode sends no confirmation email, so you can log in straight away.
+Any other seeded student also works as `firstname.lastname@binus.ac.id`, or register a new `@binus.ac.id` account directly.
 
-Demo-mode limits: matches reply automatically after about 1.5 seconds, and uploaded photos last only until the page reloads.
+To reset only the demo students without deleting real accounts:
+```bash
+npm run db:apply -- sql/03_seed.sql
+```
 
-**Reset the demo:** run `binderMockReset()` in the browser console.
+`sql/03_seed.sql` is generated from `scripts/seed-data.mjs`. After editing that file, run `npm run db:gen-seed`.
 
-## Connect Supabase
+## Architecture
 
-1. Create a Supabase project.
-2. Copy `.env.example` to `.env` and paste in the **session pooler** connection string. Never commit `.env`.
-3. Run `npm run db:apply` to apply the SQL in `supabase/`. **This erases and rebuilds every Binder table.** Accounts people registered themselves stay in Supabase Auth but lose their profile, so remove them under Authentication > Users and register again.
-4. Put the project URL and **anon** key in `binder/js/config.js`. Never put the `service_role` key there. The site then uses Supabase and no longer loads the demo backend.
-5. In Authentication, keep "Confirm email" on, set the Site URL to `http://localhost:5173`, and add `http://localhost:5173/login.html` to the redirect URLs.
-
-To reset only the demo students: `npm run db:apply -- supabase/04_seed.sql`. Real accounts are kept, except for any swipes, matches and chats they had with demo students.
-
-The demo students' shared password is public in this repository, so remove those accounts before giving the site to real users (the reset statement at the top of `04_seed.sql` does it).
-
-`04_seed.sql` is generated from `binder/js/dev/mock-data.js`. After editing that file, run `npm run db:gen-seed`.
-
-Supabase's built-in email sender is meant for testing and may only deliver to members of your Supabase team. For sign-ups by other people, set up your own SMTP server under Authentication > Emails.
-
-## Deploy
-
-1. Drag the `binder/` folder onto Netlify (or any static host).
-2. In Supabase Authentication, set the Site URL to the deployed address and add `https://<your-site>/login.html` to the redirect URLs, otherwise confirmation links will not return to the site.
-
-If `config.js` still has its placeholders (step 4 of "Connect Supabase"), this publishes the demo version, which is fine for showing the interface.
+- `sql/` — PostgreSQL schema (`01_schema.sql`), stored functions (`02_functions.sql`), and seed data (`03_seed.sql`)
+- `binder/api/` — Plain PHP PDO (`pgsql`) JSON API endpoints using PHP sessions (`$_SESSION`)
+- `binder/uploads/` — Local storage for uploaded avatars and post/achievement photos (`.htaccess` blocks script execution)
+- `binder/` — Static HTML/CSS/vanilla-JS frontend talking to `binder/api/*.php` via `binder/js/apiClient.js`
 
 ## Tests
 
-- `npm run test:unit`: front-end logic and rendering
-- `npm run test:db`: database tests (needs `DATABASE_URL` in `.env`)
-
-## Documentation
-
-- [Product requirements](docs/prd.md)
-- [Requirements](docs/requirement.md)
-- [Design: database, security and UI](docs/design.md)
+- `npm run test:unit` — front-end logic and rendering unit tests

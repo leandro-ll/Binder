@@ -1,4 +1,4 @@
-import { supabase } from '../supabaseClient.js';
+import { api } from '../apiClient.js';
 import { el, icon, setBusy } from '../ui.js';
 import { redirectIfLoggedIn } from '../auth-guard.js';
 import { setFieldError, setFormError } from '../forms.js';
@@ -50,8 +50,8 @@ function fillBatches(select) {
 
 async function loadLookups() {
   const [campuses, majors] = await Promise.all([
-    supabase.from('campuses').select('campus_id, name').order('name'),
-    supabase.from('majors').select('major_id, name').order('name'),
+    api.lookups.campuses(),
+    api.lookups.majors(),
   ]);
   if (campuses.error || majors.error) throw campuses.error ?? majors.error;
   fillSelect(byId('campus_id'), campuses.data, 'campus_id');
@@ -66,19 +66,6 @@ function readRegistration(form) {
   return values;
 }
 
-function showInbox(form, email) {
-  const panel = el('section', { class: 'inbox-panel', attrs: { 'aria-live': 'polite' } }, [
-    el('div', { class: 'empty-state__icon' }, [icon('mail')]),
-    el('h1', { text: 'Check your inbox' }),
-    el('p', { class: 'text-muted', text: `We sent a confirmation link to ${email}. Open it, then log in.` }),
-    el('a', { class: 'btn btn--primary btn--block', text: 'Go to log in', attrs: { href: 'login.html' } }),
-  ]);
-  form.replaceWith(panel);
-  byId('page-title')?.remove();
-  panel.querySelector('h1').setAttribute('tabindex', '-1');
-  panel.querySelector('h1').focus();
-}
-
 async function submitRegistration(form, button) {
   setFormError('');
   const values = readRegistration(form);
@@ -90,32 +77,26 @@ async function submitRegistration(form, button) {
   }
   setBusy(button, true, 'Creating account…');
   try {
-    const { data, error } = await supabase.auth.signUp({
+    const { data, error } = await api.auth.register({
       email: values.email,
       password: values.password,
-      options: {
-        data: {
-          full_name: values.full_name,
-          campus_id: Number(values.campus_id),
-          major_id: Number(values.major_id),
-          batch_year: Number(values.batch_year),
-          availability: values.availability,
-          commitment: values.commitment,
-        },
-        emailRedirectTo: new URL('login.html', globalThis.location.href).href,
-      },
+      full_name: values.full_name,
+      campus_id: Number(values.campus_id),
+      major_id: Number(values.major_id),
+      batch_year: Number(values.batch_year),
+      availability: values.availability,
+      commitment: values.commitment,
     });
     if (error) {
       setFormError(mapAuthError(error));
       setBusy(button, false);
       return;
     }
-    // With "Confirm email" off in Supabase, sign-up returns a session right away.
     if (data?.session) {
       globalThis.location.replace('index.html');
       return;
     }
-    showInbox(form, values.email);
+    globalThis.location.replace('login.html');
   } catch (err) {
     setFormError(mapAuthError(err));
     setBusy(button, false);
@@ -148,7 +129,7 @@ async function submitLogin(form, button) {
   if (!email || !password) return;
   setBusy(button, true, 'Logging in…');
   try {
-    const { error } = await supabase.auth.signInWithPassword({ email, password });
+    const { error } = await api.auth.login({ email, password });
     if (error) {
       setFormError(mapAuthError(error));
       setBusy(button, false);

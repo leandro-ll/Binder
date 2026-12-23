@@ -1,27 +1,31 @@
--- Binder schema: types, tables, constraints and indexes (docs/design.md section 3).
--- WARNING: this file starts by dropping every Binder table, so running it erases all app data.
-
--- ---------------------------------------------------------------- dev reset
--- Dropping these functions also drops their triggers on auth.users, a table we do not own.
-drop function if exists public.handle_new_user() cascade;
-drop function if exists public.guard_auth_email() cascade;
+create extension if not exists pgcrypto;
 
 drop table if exists
-  public.post_likes, public.posts, public.messages, public.matches, public.swipes, public.achievements,
-  public.user_competitions, public.competitions, public.user_skills,
-  public.profiles, public.skills, public.majors, public.campuses
+  public.post_likes,
+  public.posts,
+  public.match_reads,
+  public.messages,
+  public.matches,
+  public.swipes,
+  public.achievements,
+  public.user_competitions,
+  public.competitions,
+  public.user_skills,
+  public.profiles,
+  public.users,
+  public.skills,
+  public.majors,
+  public.campuses
   cascade;
 
 drop type if exists public.availability_level;
 drop type if exists public.commitment_level;
 drop type if exists public.skill_category;
 
--- ---------------------------------------------------------------- types
 create type public.availability_level as enum ('low', 'medium', 'high');
 create type public.commitment_level as enum ('for_experience', 'to_win');
 create type public.skill_category as enum ('tech', 'design', 'business', 'other');
 
--- ---------------------------------------------------------------- lookups
 create table public.campuses (
   campus_id serial primary key,
   name      text not null,
@@ -41,10 +45,18 @@ create table public.skills (
   constraint skills_name_key unique (name)
 );
 
--- ---------------------------------------------------------------- people
+create table public.users (
+  user_id       uuid primary key default gen_random_uuid(),
+  email         text not null,
+  password_hash text not null,
+  is_seed       boolean not null default false,
+  created_at    timestamptz not null default now(),
+  constraint users_email_key unique (email),
+  constraint users_email_binus_chk check (email ilike '%@binus.ac.id')
+);
+
 create table public.profiles (
-  user_id      uuid primary key references auth.users (id) on delete cascade,
-  -- Deliberate copy of auth.users.email: lets the Binus-only rule live here as a CHECK.
+  user_id      uuid primary key references public.users (user_id) on delete cascade,
   email        text not null,
   full_name    text not null,
   bio          text,
@@ -60,10 +72,12 @@ create table public.profiles (
   constraint profiles_full_name_len_chk
     check (btrim(full_name, E' \t\r\n') <> '' and char_length(full_name) <= 100),
   constraint profiles_bio_len_chk check (char_length(bio) <= 300),
-  -- A seeded illustration, or a file in the student's own storage folder.
   constraint profiles_photo_path_chk check (
-    char_length(photo_path) <= 200
-    and (photo_path like 'seed:%' or photo_path like user_id::text || '/%')
+    photo_path is null
+    or (
+      char_length(photo_path) <= 200
+      and (photo_path like 'seed:%' or photo_path like user_id::text || '/%')
+    )
   ),
   constraint profiles_batch_year_chk check (batch_year between 2015 and 2035)
 );
@@ -80,13 +94,14 @@ create table public.achievements (
   title          text not null,
   year           smallint not null,
   result         text,
+  photo_paths    text[] not null default '{}',
   constraint achievements_title_len_chk
     check (btrim(title, E' \t\r\n') <> '' and char_length(title) <= 120),
   constraint achievements_result_len_chk check (char_length(result) <= 60),
-  constraint achievements_year_chk check (year between 2010 and 2035)
+  constraint achievements_year_chk check (year between 2010 and 2035),
+  constraint achievements_photo_count_chk check (cardinality(photo_paths) <= 3)
 );
 
--- ---------------------------------------------------------------- competitions
 create table public.competitions (
   competition_id        serial primary key,
   name                  text not null,
@@ -109,7 +124,6 @@ create table public.user_competitions (
   primary key (user_id, competition_id)
 );
 
--- ---------------------------------------------------------------- swiping, matches, chat
 create table public.swipes (
   swiper_id  uuid not null references public.profiles (user_id) on delete cascade,
   swiped_id  uuid not null references public.profiles (user_id) on delete cascade,
@@ -119,7 +133,6 @@ create table public.swipes (
   constraint swipes_not_self_chk check (swiper_id <> swiped_id)
 );
 
--- A match is stored once, with the smaller id first, so (A, B) and (B, A) cannot both exist.
 create table public.matches (
   match_id   bigserial primary key,
   user1_id   uuid not null references public.profiles (user_id) on delete cascade,
@@ -139,8 +152,34 @@ create table public.messages (
     check (btrim(body, E' \t\r\n') <> '' and char_length(body) <= 1000)
 );
 
--- ---------------------------------------------------------------- indexes
--- Primary keys and unique constraints already cover lookups by their first column.
+create table public.match_reads (
+  match_id             bigint not null references public.matches (match_id) on delete cascade,
+  user_id              uuid not null references public.profiles (user_id) on delete cascade,
+  last_read_message_id bigint not null,
+  updated_at           timestamptz not null default now(),
+  primary key (match_id, user_id)
+);
+
+create table public.posts (
+  post_id    bigserial primary key,
+  user_id    uuid not null references public.profiles (user_id) on delete cascade,
+  body       text not null,
+  photo_path text,
+  created_at timestamptz not null default now(),
+  edited_at  timestamptz,
+  constraint posts_body_len_chk
+    check (btrim(body, E' \t\r\n') <> '' and char_length(body) <= 1000),
+  constraint posts_photo_folder_chk
+    check (photo_path is null or photo_path like user_id::text || '/%')
+);
+
+create table public.post_likes (
+  post_id    bigint not null references public.posts (post_id) on delete cascade,
+  user_id    uuid not null references public.profiles (user_id) on delete cascade,
+  created_at timestamptz not null default now(),
+  primary key (post_id, user_id)
+);
+
 create index profiles_campus_id_idx on public.profiles (campus_id);
 create index profiles_major_id_idx on public.profiles (major_id);
 create index user_skills_skill_id_idx on public.user_skills (skill_id);
@@ -150,26 +189,75 @@ create index swipes_swiped_id_idx on public.swipes (swiped_id);
 create index matches_user2_id_idx on public.matches (user2_id);
 create index messages_match_id_sent_at_idx on public.messages (match_id, sent_at);
 create index messages_sender_id_idx on public.messages (sender_id);
+create index posts_user_newest_idx on public.posts (user_id, post_id desc);
 
--- ---------------------------------------------------------------- locked by default
--- Done here, in the same file as the tables, so they are never reachable through the public API
--- without protection, even if a later file fails. 03_policies.sql then opens what the app needs.
-alter table public.campuses enable row level security;
-alter table public.majors enable row level security;
-alter table public.skills enable row level security;
-alter table public.profiles enable row level security;
-alter table public.user_skills enable row level security;
-alter table public.competitions enable row level security;
-alter table public.user_competitions enable row level security;
-alter table public.achievements enable row level security;
-alter table public.swipes enable row level security;
-alter table public.matches enable row level security;
-alter table public.messages enable row level security;
+create or replace function public.guard_profile_identity()
+returns trigger
+language plpgsql
+set search_path = ''
+as $$
+begin
+  if new.user_id is distinct from old.user_id or new.email is distinct from old.email then
+    raise exception 'user_id and email cannot be changed';
+  end if;
+  return new;
+end;
+$$;
 
-revoke all on
-  public.campuses, public.majors, public.skills, public.profiles, public.user_skills,
-  public.competitions, public.user_competitions, public.achievements, public.swipes,
-  public.matches, public.messages
-from anon, authenticated;
+create trigger profiles_identity_guard
+  before update on public.profiles
+  for each row execute function public.guard_profile_identity();
 
-revoke all on all sequences in schema public from anon, authenticated;
+create or replace function public.guard_user_email()
+returns trigger
+language plpgsql
+set search_path = ''
+as $$
+begin
+  raise exception 'The account email cannot be changed';
+end;
+$$;
+
+create trigger users_email_guard
+  before update of email on public.users
+  for each row
+  when (old.email is distinct from new.email)
+  execute function public.guard_user_email();
+
+create or replace function public.touch_post_edited()
+returns trigger
+language plpgsql
+set search_path = ''
+as $$
+begin
+  if new.body is distinct from old.body or new.photo_path is distinct from old.photo_path then
+    new.edited_at := now();
+  end if;
+  return new;
+end;
+$$;
+
+create trigger posts_touch_edited
+  before update on public.posts
+  for each row execute function public.touch_post_edited();
+
+create or replace function public.check_achievement_photos()
+returns trigger
+language plpgsql
+set search_path = ''
+as $$
+begin
+  if exists (
+    select 1 from unnest(new.photo_paths) as p
+    where p is null or p not like new.user_id::text || '/%'
+  ) then
+    raise exception 'achievement photos must be in the owner''s folder'
+      using errcode = '23514';
+  end if;
+  return new;
+end;
+$$;
+
+create trigger achievements_check_photos
+  before insert or update on public.achievements
+  for each row execute function public.check_achievement_photos();

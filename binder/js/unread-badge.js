@@ -2,7 +2,7 @@ import { el, handleError } from './ui.js';
 
 const CHATS_TAB = '.tabbar a[href="chats.html"]';
 const TAB_LABEL = 'Chats, unread messages';
-const CHANNEL_NAME = 'unread-badge';
+const POLL_MS = 10_000;
 
 /** Idempotently shows or hides the unread dot on a tab. */
 export function setTabDot(tab, on) {
@@ -17,21 +17,21 @@ export function setTabDot(tab, on) {
   tab.setAttribute('aria-label', TAB_LABEL);
 }
 
-/** Keeps the Chats tab dot in sync with has_unread(); `supabase` is injected so tests need no network. */
-export async function startUnreadBadge(supabase) {
+/** Keeps the Chats tab dot in sync with matches.hasUnread() via polling; `client` is injected so tests need no network. */
+export async function startUnreadBadge(client, { pollMs = POLL_MS } = {}) {
   const tab = document.querySelector(CHATS_TAB);
   if (!tab) return;
-  const { data: { session } } = await supabase.auth.getSession();
-  if (!session) return;
+  const { data } = await client.auth.getSession();
+  if (!data?.session) return;
 
   let failing = false;
-  let channel = null;
+  let timer = null;
 
   const check = async () => {
-    const { data, error } = await supabase.rpc('has_unread');
+    const { data: hasUnread, error } = await client.matches.hasUnread();
     if (!error) {
       failing = false;
-      const unread = data === true;
+      const unread = hasUnread === true;
       setTabDot(tab, unread);
       document.dispatchEvent(new CustomEvent('unread-changed', { detail: { unread } }));
       return;
@@ -41,28 +41,28 @@ export async function startUnreadBadge(supabase) {
     handleError(error, 'Could not check new messages');
   };
 
-  const subscribe = () => {
-    if (channel) return;
-    channel = supabase.channel(CHANNEL_NAME)
-      .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'messages' }, check)
-      .subscribe();
+  const startPolling = () => {
+    if (timer !== null || pollMs <= 0) return;
+    timer = setInterval(() => {
+      if (document.visibilityState === 'visible') check();
+    }, pollMs);
   };
 
-  const unsubscribe = () => {
-    if (!channel) return;
-    supabase.removeChannel(channel);
-    channel = null;
+  const stopPolling = () => {
+    if (timer === null) return;
+    clearInterval(timer);
+    timer = null;
   };
 
   document.addEventListener('visibilitychange', () => {
     if (document.visibilityState === 'visible') check();
   });
-  window.addEventListener('pagehide', unsubscribe);
+  window.addEventListener('pagehide', stopPolling);
   window.addEventListener('pageshow', (event) => {
     if (!event.persisted) return;
-    subscribe();
+    startPolling();
     check();
   });
-  subscribe();
+  startPolling();
   await check();
 }

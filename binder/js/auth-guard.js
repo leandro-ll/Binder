@@ -1,11 +1,9 @@
-import { supabase } from './supabaseClient.js';
+import { api } from './apiClient.js';
 
 const LOGIN_PAGE = 'login.html';
-// Columns are listed because students may not read email addresses, so '*' would be refused.
-const PROFILE_SELECT = 'user_id, full_name, photo_path, campus:campuses(name), major:majors(name)';
 
 async function currentUser() {
-  const { data } = await supabase.auth.getSession();
+  const { data } = await api.auth.getSession();
   return data?.session?.user ?? null;
 }
 
@@ -19,11 +17,7 @@ export async function requireSession(signedOutPage = LOGIN_PAGE) {
     globalThis.location.replace(signedOutPage);
     return new Promise(() => {});
   }
-  const { data: profile, error } = await supabase
-    .from('profiles')
-    .select(PROFILE_SELECT)
-    .eq('user_id', user.id)
-    .single();
+  const { data: profile, error } = await api.profile.me();
   if (error) throw error;
   return { user, profile };
 }
